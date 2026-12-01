@@ -1,0 +1,13 @@
+#!/bin/bash
+#PBS -N pairs1
+#PBS -q gpu
+#PBS -l select=1:ncpus=4:ngpus=1:mem=16gb:host=gpu02
+#PBS -l walltime=09:30:00
+#PBS -j oe
+# Amendment 4 (14h): load the build module, record the toolchain, then run the batch.
+LOG="$HOME/w50/pairs/pbs_${PBS_JOBID}.log"
+cd "$HOME/w50/pairs" || exit 1
+command -v module > /dev/null 2>&1 || { [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh; }
+module load cuda/12.8 >> "$LOG" 2>&1 || { echo "module load cuda/12.8 failed" >> "$LOG"; exit 1; }
+nvcc --version >> "$LOG" 2>&1
+exec bash run_pairs.sh --tag pairs1_gpu02 --budget-hours 8.5 >> "$LOG" 2>&1

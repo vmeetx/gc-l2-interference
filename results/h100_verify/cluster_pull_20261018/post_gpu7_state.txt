@@ -1,0 +1,2 @@
+index, clocks.current.sm [MHz], power.draw [W], temperature.gpu
+7, 1980 MHz, 116.13 W, 31

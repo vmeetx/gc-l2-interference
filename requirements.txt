@@ -1,0 +1,4 @@
+# Python 3.9+. GPU side: CUDA 12.8 toolkit (nvcc, cuobjdump), H100 sm_90 -- not pip-installable.
+numpy
+scipy
+matplotlib

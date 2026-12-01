@@ -1,0 +1,81 @@
+# Build outputs and profiler reports
+*.o
+*.ptx
+*.cubin
+*.ncu-rep
+*.nsys-rep
+# Python caches
+__pycache__/
+*.pyc
+
+# Raw, local-only cluster pulls: batch output, SASS/skeleton gate dumps, anything pulled
+# straight off the cluster before being summarized into results/. May contain operator or
+# third-party usernames (nvidia-smi --query-compute-apps names real people) -- never push.
+# Derived/summarized results (CSVs, calibration.json, evict_curve.csv, docs, tools) live under
+# results/ instead and are NOT covered by this rule.
+private/*
+!private/README.md
+
+# Local running audit (open items, plan to a defensible result). Working notes, not a result.
+/audit/
+
+# Bulk archives never go in git: tar headers record the operator's cluster account, and data of
+# this size belongs in a release or a data deposit. Checksums are listed in results/README.md.
+*.tgz
+*.tar
+*.tar.gz
+*.tar.xz
+*.xz
+
+# Compiled harness binaries and other raw session artifacts inside results/h100_verify's
+# archived cluster pull (kept for provenance, never meant to be executable or personally
+# identifying -- binaries by name, two files that name real third-party/operator paths).
+results/h100_verify/cluster_pull_20261018/h100_verify
+results/h100_verify/cluster_pull_20261018/h100_verify_rev10
+results/h100_verify/cluster_pull_20261018/h100_verify_rev10_gatefix
+results/h100_verify/cluster_pull_20261018/h100_verify_rev12_extended
+results/h100_verify/cluster_pull_20261018/h100_verify_rev14
+results/h100_verify/cluster_pull_20261018/h100_verify_rev15
+results/h100_verify/cluster_pull_20261018/h100_verify_rev16
+results/h100_verify/cluster_pull_20261018/h100_verify_rev17
+results/h100_verify/cluster_pull_20261018/h100rev10testing
+results/h100_verify/cluster_pull_20261018/rev10_debug_baseline_cg
+results/h100_verify/cluster_pull_20261018/rev10_debug_variant1_warm_ca
+results/h100_verify/cluster_pull_20261018/gate.o37000
+results/h100_verify/cluster_pull_20261018/pre_apps_all.txt
+results/h100_verify/cluster_pull_20261018/pre_apps_gpu2.txt
+results/h100_verify/cluster_pull_20261018/refit_all.txt
+results/h100_verify/cluster_pull_20261018/w50_gpu5_s1.txt
+
+# Any future raw session dump of the same kind (tmux pane captures, directory listings,
+# nvidia-smi compute-apps dumps), wherever it lands -- a forward-looking net so a new cluster
+# pull doesn't reintroduce this file-by-file. Put new raw pulls under a "raw/" subfolder (or
+# straight under private/) and they're caught automatically.
+**/raw/
+pane[0-9]*.txt
+pre_apps_*.txt
+pmon.log
+
+# My own scratch restructuring scripts -- not part of the repo's actual history.
+/_restructure*.sh
+ext/
+
+# Local build outputs (nvcc binaries, smoke-run output dirs)
+build/
+
+# gpuwatch: built on first use by run_pairs.sh (binary and its build log are never committed)
+src/pairs/gpuwatch
+src/pairs/gpuwatch_build.log
+
+# Public snapshot: agent/local files, raw cluster output
+.claude/
+CLAUDE.md
+_private/
+runs_pulled/
+*.log
+*.o[0-9]*
+*.e[0-9]*
+**/scratch/
+**/DEPLOY_*.md
+*.tar.*
+*.zip

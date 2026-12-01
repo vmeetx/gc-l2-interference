@@ -1,0 +1,146 @@
+── §1 topology ──────────────────────────────────────────
+Device 0: NVIDIA H100 80GB HBM3   SM 9.0 × 132   L2 52.4 MB
+── §2b warmup + clock ───────────────────────────────────
+Clock: 1.976 GHz
+── F1 DCE probe ─────────────────────────────────────────
+[DCE-probe] median cycles/hop = 451
+[PASS] S0.1  ld.cg DCE probe
+── §3 ladder ────────────────────────────────────────────
+  ladder  1 MB  frac=0.02  n=262144  p50=290 p95=330 p99=363 cyc
+  ladder  2 MB  frac=0.04  n=524288  p50=294 p95=700 p99=760 cyc
+  ladder  3 MB  frac=0.06  n=786432  p50=291 p95=334 p99=373 cyc
+  ladder  4 MB  frac=0.08  n=1048576  p50=290 p95=335 p99=374 cyc
+  ladder  5 MB  frac=0.10  n=1310720  p50=350 p95=741 p99=793 cyc
+  ladder  6 MB  frac=0.12  n=1572864  p50=297 p95=735 p99=780 cyc
+  ladder  7 MB  frac=0.14  n=1835008  p50=290 p95=337 p99=377 cyc
+  ladder  8 MB  frac=0.16  n=2097152  p50=294 p95=723 p99=777 cyc
+  ladder  9 MB  frac=0.18  n=2359296  p50=298 p95=736 p99=783 cyc
+  ladder 10 MB  frac=0.20  n=2621440  p50=290 p95=336 p99=373 cyc
+  ladder 11 MB  frac=0.22  n=2883584  p50=352 p95=749 p99=795 cyc
+  ladder 12 MB  frac=0.24  n=3145728  p50=290 p95=336 p99=379 cyc
+  ladder 13 MB  frac=0.26  n=3407872  p50=290 p95=339 p99=380 cyc
+  ladder 14 MB  frac=0.28  n=3670016  p50=299 p95=746 p99=789 cyc
+  ladder 15 MB  frac=0.30  n=3932160  p50=332 p95=745 p99=794 cyc
+  ladder 16 MB  frac=0.32  n=4194304  p50=290 p95=341 p99=383 cyc
+  ladder 17 MB  frac=0.34  n=4456448  p50=359 p95=750 p99=796 cyc
+  ladder 18 MB  frac=0.36  n=4718592  p50=289 p95=354 p99=401 cyc
+  ladder 19 MB  frac=0.38  n=4980736  p50=337 p95=747 p99=796 cyc
+  ladder 20 MB  frac=0.40  n=5242880  p50=298 p95=738 p99=783 cyc
+  ladder 21 MB  frac=0.42  n=5505024  p50=299 p95=738 p99=787 cyc
+  ladder 22 MB  frac=0.44  n=5767168  p50=329 p95=744 p99=784 cyc
+  ladder 23 MB  frac=0.46  n=6029312  p50=299 p95=749 p99=799 cyc
+  ladder 24 MB  frac=0.48  n=6291456  p50=290 p95=393 p99=455 cyc
+  ladder 25 MB  frac=0.50  n=6553600  p50=299 p95=746 p99=786 cyc
+  ladder 26 MB  frac=0.52  n=6815744  p50=294 p95=732 p99=781 cyc
+  ladder 27 MB  frac=0.54  n=7077888  p50=290 p95=405 p99=483 cyc
+  ladder 28 MB  frac=0.56  n=7340032  p50=294 p95=726 p99=776 cyc
+  ladder 29 MB  frac=0.58  n=7602176  p50=290 p95=424 p99=503 cyc
+  ladder 30 MB  frac=0.60  n=7864320  p50=290 p95=431 p99=513 cyc
+  ladder 31 MB  frac=0.62  n=8126464  p50=291 p95=442 p99=517 cyc
+  ladder 32 MB  frac=0.64  n=8388608  p50=290 p95=438 p99=526 cyc
+  ladder 33 MB  frac=0.66  n=8650752  p50=290 p95=454 p99=537 cyc
+  ladder 34 MB  frac=0.68  n=8912896  p50=290 p95=461 p99=556 cyc
+  ladder 35 MB  frac=0.70  n=9175040  p50=290 p95=462 p99=560 cyc
+  ladder 36 MB  frac=0.72  n=9437184  p50=290 p95=464 p99=551 cyc
+  ladder 37 MB  frac=0.74  n=9699328  p50=290 p95=470 p99=558 cyc
+  ladder 38 MB  frac=0.76  n=9961472  p50=290 p95=477 p99=564 cyc
+  ladder 39 MB  frac=0.78  n=10223616  p50=290 p95=490 p99=588 cyc
+  ladder 40 MB  frac=0.80  n=10485760  p50=290 p95=489 p99=577 cyc
+  ladder 41 MB  frac=0.82  n=10747904  p50=291 p95=493 p99=585 cyc
+  ladder 42 MB  frac=0.84  n=11010048  p50=291 p95=502 p99=585 cyc
+  ladder 43 MB  frac=0.86  n=11272192  p50=290 p95=500 p99=599 cyc
+  ladder 44 MB  frac=0.88  n=11534336  p50=291 p95=507 p99=601 cyc
+  ladder 45 MB  frac=0.90  n=11796480  p50=290 p95=507 p99=600 cyc
+  ladder 46 MB  frac=0.92  n=12058624  p50=290 p95=506 p99=596 cyc
+  ladder 47 MB  frac=0.94  n=12320768  p50=291 p95=520 p99=614 cyc
+  ladder 48 MB  frac=0.96  n=12582912  p50=291 p95=525 p99=603 cyc
+  ladder 49 MB  frac=0.98  n=12845056  p50=291 p95=526 p99=616 cyc
+  ladder 50 MB  frac=1.00  n=13107200  p50=291 p95=527 p99=617 cyc
+  ladder 51 MB  frac=1.02  n=13369344  p50=290 p95=529 p99=622 cyc
+  ladder 52 MB  frac=1.04  n=13631488  p50=290 p95=525 p99=612 cyc
+  ladder 53 MB  frac=1.06  n=13893632  p50=290 p95=537 p99=629 cyc
+  ladder 54 MB  frac=1.08  n=14155776  p50=291 p95=541 p99=627 cyc
+  ladder 55 MB  frac=1.10  n=14417920  p50=291 p95=539 p99=634 cyc
+  ladder 56 MB  frac=1.12  n=14680064  p50=291 p95=533 p99=615 cyc
+  ladder 57 MB  frac=1.14  n=14942208  p50=290 p95=546 p99=631 cyc
+  ladder 58 MB  frac=1.16  n=15204352  p50=291 p95=549 p99=637 cyc
+  ladder 59 MB  frac=1.18  n=15466496  p50=290 p95=547 p99=639 cyc
+  ladder 60 MB  frac=1.20  n=15728640  p50=291 p95=550 p99=645 cyc
+[PASS] S3.1  Ladder tier detection
+[WARN] S3.2  Ladder range
+── §4 partition probe ───────────────────────────────────
+Partition: bimodal=0  hi_fraction=0.998  gap=1 cyc
+── §5 bandwidth ─────────────────────────────────────────
+Bandwidth: 415.9 GB/s
+── §6 occupancy census ──────────────────────────────────
+Occupancy census: 132 / 132 SMs active (lower bound)
+── §8 dispatch surface ──────────────────────────────────
+Dispatch surface: 10.9 µs  counter=1
+── §9 green section ─────────────────────────────────────
+[SKIP] S9.1  Green ctx
+── §10 rho_confirm ──────────────────────────────────────
+[PASS] S10.0  Temporal overlap
+  rep 0: solo p50=674  coex p50=697  delta=23 cyc
+[PASS] S10.0  Temporal overlap
+  rep 1: solo p50=676  coex p50=695  delta=19 cyc
+[PASS] S10.0  Temporal overlap
+  rep 2: solo p50=675  coex p50=695  delta=20 cyc
+[PASS] S10.0  Temporal overlap
+  rep 3: solo p50=674  coex p50=692  delta=18 cyc
+rho_confirm: solo=675  coex=695  delta=20 (3.0%)
+[PASS] S10.1  Solo latency plausible
+[PASS] S10.2  Coex latency plausible
+[PASS] S10.3  Interference detected
+[WARN] S10.4  Delta > 10%
+[PASS] S10.5  DCE not suspected
+[WARN] S10.6  Ladder not flat
+[WARN] S10.7  Green ctx available
+
+=== WARM BASELINE ===
+[PASS] S11.3  Warm L2 residency
+warm_solo p50 = 327 cyc  (165.5 ns)
+null control: warm_solo2 p50 = 328 cyc  delta = +1 (+0.3%)
+[PASS] S11.0  null control (warm vs warm)
+[PASS] S11.2.gate  Warm overlap
+warm_coex p50 = 693 cyc  (350.6 ns)
+warm_delta = 366 cyc  (111.9%)
+[PASS] S11.2  warm L2 interference
+[PASS] S11.2.gate  Warm overlap
+[PASS] S11.2.gate  Warm overlap
+pinned_coex p50      = 684 cyc  (persist budget = victim)
+half_pinned_coex p50 = 412 cyc  (persist budget = victim/2)
+[FAIL] S12  persisting-L2 null control
+── §11 model ────────────────────────────────────────────
+Model: partition_assumed=1  f_mid=0.500  sf=0.250  stressor_share=0.500
+[WARN] S11.1  Partition model
+── §12 final report ─────────────────────────────────────
+
+═══════════════════════════════════════════════════════
+  h100_verify Rev 8 — final verdict table
+═══════════════════════════════════════════════════════
+  [PASS] S0.1      ld.cg DCE probe  (median 451 cyc/hop)
+  [PASS] S3.1      Ladder tier detection  (53 tier(s) detected)
+  [WARN] S3.2      Ladder range  (max/min = 1.00 < 1.5 — ladder nearly flat, L2 may not be isolating)
+  [SKIP] S9.1      Green ctx  (compiled out (-DNO_GREEN))
+  [PASS] S10.0     Temporal overlap  (2048 / 2048 victim rounds gated in)
+  [PASS] S10.0     Temporal overlap  (2048 / 2048 victim rounds gated in)
+  [PASS] S10.0     Temporal overlap  (2048 / 2048 victim rounds gated in)
+  [PASS] S10.0     Temporal overlap  (2048 / 2048 victim rounds gated in)
+  [PASS] S10.1     Solo latency plausible  (solo p50 = 675 cyc)
+  [PASS] S10.2     Coex latency plausible  (coex p50 = 695 cyc)
+  [PASS] S10.3     Interference detected  (delta = 20 cyc (3.0%))
+  [WARN] S10.4     Delta > 10%  (rel = 3.0%)
+  [PASS] S10.5     DCE not suspected
+  [WARN] S10.6     Ladder not flat
+  [WARN] S10.7     Green ctx available
+  [PASS] S11.3     Warm L2 residency  (warm p50 = 327 cyc (<= 400))
+  [PASS] S11.0     null control (warm vs warm)  (delta +1 cyc (+0.3%); band +/-3%)
+  [PASS] S11.2.gate  Warm overlap  (2048 / 2048 victim rounds gated in)
+  [PASS] S11.2     warm L2 interference  (warm_delta=366 cyc (111.9%) — L2 eviction confirmed)
+  [PASS] S11.2.gate  Warm overlap  (2048 / 2048 victim rounds gated in)
+  [PASS] S11.2.gate  Warm overlap  (2048 / 2048 victim rounds gated in)
+  [FAIL] S12       persisting-L2 null control  (pinned 684 / half 412 / unpinned 693 / solo 327 cyc: no effect vs unpinned)
+  [WARN] S11.1     Partition model  (partition not bimodal — model uses f_mid=0.5 fallback; results may be less accurate)
+───────────────────────────────────────────────────────
+  1 FAIL  5 WARN  out of 23 checks
+

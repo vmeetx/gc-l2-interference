@@ -1,0 +1,2 @@
+index, uuid, pci.bus_id, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, temperature.memory, utilization.gpu [%], utilization.memory [%], memory.used [MiB], memory.free [MiB], ecc.errors.corrected.volatile.total, ecc.errors.uncorrected.volatile.total, clocks_event_reasons.active
+2, GPU-2544ad3e-a8af-7b58-55e6-c24c57497b01, 00000000:3B:00.0, 345 MHz, 2619 MHz, 70.50 W, 25, 32, 0 %, 0 %, 6 MiB, 81085 MiB, 0, 0, 0x0000000000000001

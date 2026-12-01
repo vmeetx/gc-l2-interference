@@ -1,0 +1,147 @@
+=== 1. BUILD ===
+Build OK
+h100_verify_rev14.cu(1993): warning #550-D: variable "predicted_delta" was set but never used
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+h100_verify_rev14.cu(2605): warning #550-D: variable "node4" was set but never used
+h100_verify_rev14.cu(264): warning #177-D: function "upload_u32" was declared but never referenced
+h100_verify_rev14.cu(1171): warning #177-D: function "wait_started" was declared but never referenced
+WARN: nvcc/ptxas emitted warnings (see above)
+
+=== 2. CHECK 1 — spills in measured kernels ===
+Measured kernels found in ptxas output: 4 (expect 4)
+PASS: no spills in measured kernels
+
+=== 3. CHECK 2 — SASS dump, kernel names ===
+		Function : _Z18k_fused_warm_chasePKjmjPmPjPVj
+		Function : _Z19k_elvinger_copy_vecP6float4S0_xxPVj
+		Function : _Z15k_elvinger_copyPfS_xxPVj
+		Function : _Z17k_concurrent_hopsPKjjjPjS1_PVj
+		Function : _Z10k_stressorPKjjjPVjPyPjS2_
+		Function : _Z8k_victimPKjjjPmS1_PjPVj
+		Function : _Z10k_smid_mapPj
+		Function : _Z7k_null8PVj
+		Function : _Z10k_smem_latPjjmPmS_
+		Function : _Z8k_censusPjS_S_
+		Function : _Z4k_bwPKjjPmPj
+		Function : _Z16k_partition_hopsPKjjjPjS1_
+		Function : _Z7k_chasePKjjjPmPjS1_
+		Function : _Z6k_warmPKjmPj
+		Function : _Z7k_flushPjjS_
+		Function : _Z13k_clock_probePmm
+		Function : _Z12k_clock_rampPVjm
+		Function : _Z11k_dce_probePKjjjPmPj
+Operator: confirm the names above match what you expect before proceeding.
+
+=== 4. CHECK 3 — cache hint per kernel (record for paper; no pass/fail) ===
+-- k_warm
+      1 LDG.E.STRONG.SM
+-- k_victim
+     40 LDG.E.STRONG.GPU
+-- k_fused_warm_chase
+     40 LDG.E.STRONG.GPU
+      1 LDG.E.STRONG.SM
+-- k_concurrent_hops
+      5 LDG.E.STRONG.GPU
+
+=== 5. CHECK 4 — DCE gate (store present) ===
+k_victim stores: 16
+k_chase stores: 7
+k_concurrent_hops stores: 6
+PASS: store present in all timed kernels
+
+=== 6. CHECK 5 — flush ordering (manual) ===
+9://  F4  l2_flush() replaced by cudaCtxResetPersistingL2Cache() + cudaAccessPropertyPersisting
+140:    // measure_hbm_latency(), or both are loaded from --cal-input under --no-ladder.
+405:// ── L2 FLUSH (replaces l2_flush + mark_persisting + unmark_persisting) ───────
+407:// cudaCtxResetPersistingL2Cache() only evicts lines with cudaAccessPropertyPersisting.
+461:// Correctness: buffer is non-persisting (ld.cg / st.cs), so cudaCtxResetPersistingL2Cache()
+484:static void l2_flush() {
+492:    CK(cudaCtxResetPersistingL2Cache());
+557:        l2_flush();
+681:    l2_flush();
+1185:    l2_flush();
+1304:    if (!skip_flush) l2_flush();
+1326:        CK(cudaCtxResetPersistingL2Cache());
+1366:    l2_flush();
+1664:    l2_flush();
+1709:    // Each point: l2_flush(), then warm, then concurrent stressor (order matters: flush first).
+1716:        l2_flush();
+1766:        // SOURCE: ladder() 1 MB p50 (l2_lat); measure_hbm_latency() cold 2xL2 chase (hbm_lat).
+2241:        CK(cudaCtxResetPersistingL2Cache());
+2330:        l2_flush();
+2332:        l2_flush();
+2406:        l2_flush();
+2557:static double measure_hbm_latency() {
+2559:    l2_flush();
+2693:        g_topo.hbm_lat = measure_hbm_latency();
+
+=== 7. CHECK 6 — hardcoded latency literals ===
+Clean — no hardcoded literals
+
+=== 8. CHECK 7 — cal_input / no-ladder guard present ===
+140:    // measure_hbm_latency(), or both are loaded from --cal-input under --no-ladder.
+1758:            "l2_lat/hbm_lat unset (no ladder, no --cal-input) — S11.4b skipped");
+1761:        // --cal-input under --no-ladder), NOT literals.  CORRECT because the threshold
+2574:// --cal-input <path>: read l2_lat_cyc and hbm_lat_cyc from a prior run's calibration JSON.
+2577:static bool load_cal_input(const std::string& path) {
+2606:    bool no_ladder  = false;
+2608:    std::string cal_input;              // --cal-input <path>: latency reference from a ladder run
+2616:        if (!strcmp(argv[i], "--no-ladder")) no_ladder = true;
+2617:        if (!strcmp(argv[i], "--cal-input") && i+1 < argc) cal_input = argv[++i];
+2627:    // Ladder is the only thing --no-ladder skips.  Without a victim size there is nothing
+
+=== 9. SUMMARY ===
+1 warning(s):
+  - nvcc/ptxas emitted warnings (see above)
+
+Change-site lines (grep, not a diff — no baseline is available):
+139:    // Latency reference, measured per run (NOT literals).  l2_lat is set by ladder(), hbm_lat by
+140:    // measure_hbm_latency(), or both are loaded from --cal-input under --no-ladder.
+142:    double l2_lat;    // cyc: p50 of the 1 MB ladder point (L2-resident)
+143:    double hbm_lat;   // cyc: p50 of a cold 2xL2 chase (HBM-miss regime)
+588:    g_topo.l2_lat = pts.front().p50_cyc;
+1462:    double l2_lat, double hbm_lat) {
+1511:    const double thr = (l2_lat + hbm_lat) / 2.0;
+1756:    if (g_topo.l2_lat <= 0.0 || g_topo.hbm_lat <= 0.0) {
+1758:            "l2_lat/hbm_lat unset (no ladder, no --cal-input) — S11.4b skipped");
+1760:        // DECISION: l2_lat and hbm_lat come from g_topo, measured this run (or loaded from
+1762:        // thr = (l2_lat + hbm_lat)/2 must split hops against THIS device's two regimes; the
+1766:        // SOURCE: ladder() 1 MB p50 (l2_lat); measure_hbm_latency() cold 2xL2 chase (hbm_lat).
+1767:        const double l2_lat  = g_topo.l2_lat;
+1768:        const double hbm_lat = g_topo.hbm_lat;
+1770:        const double p50_threshold = (l2_lat + hbm_lat) / 2.0;
+1798:            EvictPoint ep = measure_eviction_rate(warm_rig, se, n_hops, l2_lat, hbm_lat);
+1846:                        warm_rig, mid_elems, n_hops, l2_lat, hbm_lat);
+1878:            const double gate_threshold = (hi_mb - lo_mb) * 0.375;
+1879:            cal_f64("s11_4b_range_gate_mb", gate_threshold);
+1880:            if (w_range > gate_threshold) {
+1887:                        w_range, gate_threshold, lo_mb, hi_mb));
+2526:    printf("ambient_median_l2_latency: %.0f cyc\n", med_l2);
+2527:    printf("ambient_median_hbm_latency: %.0f cyc\n", med_hbm);
+2557:static double measure_hbm_latency() {
+2574:// --cal-input <path>: read l2_lat_cyc and hbm_lat_cyc from a prior run's calibration JSON.
+2577:static bool load_cal_input(const std::string& path) {
+2591:    if (!grab("l2_lat_cyc", l2) || !grab("hbm_lat_cyc", hbm) || l2 <= 0.0 || hbm <= 0.0) {
+2592:        fprintf(stderr, "ERROR: %s lacks positive l2_lat_cyc / hbm_lat_cyc\n", path.c_str());
+2595:    g_topo.l2_lat  = l2;
+2596:    g_topo.hbm_lat = hbm;
+2597:    printf("latency reference loaded from %s: l2_lat=%.1f  hbm_lat=%.1f cyc\n", path.c_str(), l2, hbm);
+2606:    bool no_ladder  = false;
+2608:    std::string cal_input;              // --cal-input <path>: latency reference from a ladder run
+2616:        if (!strcmp(argv[i], "--no-ladder")) no_ladder = true;
+2617:        if (!strcmp(argv[i], "--cal-input") && i+1 < argc) cal_input = argv[++i];
+2629:    if (no_ladder && !victim_set) {
+2634:    // --no-ladder without a latency reference would leave l2_lat = hbm_lat = 0 → thr = 0 → every
+2636:    if (no_ladder && cal_input.empty()) {
+2640:            "       The JSON must contain l2_lat_cyc and hbm_lat_cyc.\n");
+2645:    if (!cal_input.empty() && !load_cal_input(cal_input)) exit(1);
+2689:    if (no_ladder) {
+2693:        g_topo.hbm_lat = measure_hbm_latency();
+2695:    printf("latency reference: l2_lat=%.1f cyc  hbm_lat=%.1f cyc\n", g_topo.l2_lat, g_topo.hbm_lat);
+2697:    cal_f64("l2_lat_cyc",  g_topo.l2_lat);
+2698:    cal_f64("hbm_lat_cyc", g_topo.hbm_lat);
+2699:    if (g_topo.hbm_lat >= 2.0 * g_topo.l2_lat)
+2701:            fmt("hbm %.0f vs l2 %.0f cyc (>= 2x)", g_topo.hbm_lat, g_topo.l2_lat));
+2705:                g_topo.hbm_lat, g_topo.l2_lat));
+
+DO NOT RUN THE BINARY. Run pre_flight.sh first.

@@ -1,0 +1,21 @@
+
+═══════════════════════════════════════════
+  ENV-1: CUDA toolchain present
+═══════════════════════════════════════════
+[PASS] nvcc found — version V12.8.61
+[PASS] nvidia-smi found
+
+═══════════════════════════════════════════
+  ENV-2: GPU detection and architecture
+═══════════════════════════════════════════
+[INFO] GPU: NVIDIA H100 80GB HBM3
+[INFO] Compute capability: sm_90
+[INFO] VRAM: 81559MB
+[INFO] L2 cache: Field "l2_cache_size" is not a valid field to query.
+unknownKB (nvidia-smi report — cross-check with p_chase)
+[WARN] sm_90 detected — H100 path. This script targets GA107 pre-flight.
+[WARN] FIX-1 (Green Contexts) required for valid concurrent measurement on H100
+
+═══════════════════════════════════════════
+  ENV-3: Clock state — idle vs boosted
+═══════════════════════════════════════════

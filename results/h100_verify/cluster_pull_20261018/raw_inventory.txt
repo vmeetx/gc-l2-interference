@@ -1,0 +1,334 @@
+Found 30 CSV files
+================================================================================
+
+FILE: contamination_audit.csv
+SIZE: 998 bytes
+LINES: 22
+HEADER: run,warm_solo_cyc,floor_thr_far,clock_drift_spread_pct,verdict_w50,ci_lo,ci_hi,ci_width
+DATA_ROWS: 21
+
+FILE: curve_gpu2_s1.csv
+SIZE: 2798903 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97831e+09
+META: # l2_lat=281
+META: # hbm_lat=679
+META: # thr_adj_at_floor=480.106
+META: # partition_c0=312.004
+META: # partition_c1=493.047
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu2_s2.csv
+SIZE: 2803239 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97833e+09
+META: # l2_lat=287
+META: # hbm_lat=684
+META: # thr_adj_at_floor=485.567
+META: # partition_c0=316.739
+META: # partition_c1=495.353
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s10_batch.csv
+SIZE: 0 bytes
+LINES: 0
+DATA_ROWS: -1
+
+FILE: curve_gpu5_s1_batch.csv
+SIZE: 2807907 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97832e+09
+META: # l2_lat=286
+META: # hbm_lat=682
+META: # thr_adj_at_floor=484.075
+META: # partition_c0=316.257
+META: # partition_c1=496.05
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s2.csv
+SIZE: 2806223 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97832e+09
+META: # l2_lat=286
+META: # hbm_lat=682
+META: # thr_adj_at_floor=484.081
+META: # partition_c0=315.788
+META: # partition_c1=495.43
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s2_batch.csv
+SIZE: 2808084 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97844e+09
+META: # l2_lat=286
+META: # hbm_lat=681
+META: # thr_adj_at_floor=483.542
+META: # partition_c0=316.276
+META: # partition_c1=495.966
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s3_batch.csv
+SIZE: 2798862 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97796e+09
+META: # l2_lat=286
+META: # hbm_lat=681
+META: # thr_adj_at_floor=483.702
+META: # partition_c0=315.964
+META: # partition_c1=496.238
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s4_batch.csv
+SIZE: 2798608 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97832e+09
+META: # l2_lat=286
+META: # hbm_lat=682
+META: # thr_adj_at_floor=484.087
+META: # partition_c0=316.265
+META: # partition_c1=495.996
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s5_batch.csv
+SIZE: 2802926 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97824e+09
+META: # l2_lat=286
+META: # hbm_lat=682
+META: # thr_adj_at_floor=484.123
+META: # partition_c0=316.344
+META: # partition_c1=495.513
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s6_batch.csv
+SIZE: 2794709 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97837e+09
+META: # l2_lat=286
+META: # hbm_lat=683
+META: # thr_adj_at_floor=484.61
+META: # partition_c0=315.809
+META: # partition_c1=495.429
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s7_batch.csv
+SIZE: 2790652 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97843e+09
+META: # l2_lat=286
+META: # hbm_lat=682
+META: # thr_adj_at_floor=484.087
+META: # partition_c0=316.061
+META: # partition_c1=496.646
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s8_batch.csv
+SIZE: 2803220 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97863e+09
+META: # l2_lat=286
+META: # hbm_lat=682
+META: # thr_adj_at_floor=483.901
+META: # partition_c0=316.289
+META: # partition_c1=496.06
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu5_s9_batch.csv
+SIZE: 2807119 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97824e+09
+META: # l2_lat=286
+META: # hbm_lat=681
+META: # thr_adj_at_floor=483.515
+META: # partition_c0=315.792
+META: # partition_c1=496.379
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s1.csv
+SIZE: 2811094 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97824e+09
+META: # l2_lat=282
+META: # hbm_lat=679
+META: # thr_adj_at_floor=480.61
+META: # partition_c0=311.896
+META: # partition_c1=491.843
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s10_batch.csv
+SIZE: 2806673 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97812e+09
+META: # l2_lat=282
+META: # hbm_lat=679
+META: # thr_adj_at_floor=480.65
+META: # partition_c0=311.824
+META: # partition_c1=493.242
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s11_batch.csv
+SIZE: 2811622 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97811e+09
+META: # l2_lat=282
+META: # hbm_lat=681
+META: # thr_adj_at_floor=481.566
+META: # partition_c0=311.812
+META: # partition_c1=493.148
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s1_batch.csv
+SIZE: 2798471 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97825e+09
+META: # l2_lat=281
+META: # hbm_lat=680
+META: # thr_adj_at_floor=480.557
+META: # partition_c0=312.072
+META: # partition_c1=492.882
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s2_batch.csv
+SIZE: 2790931 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97831e+09
+META: # l2_lat=281
+META: # hbm_lat=680
+META: # thr_adj_at_floor=480.584
+META: # partition_c0=311.578
+META: # partition_c1=493.851
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s3_batch.csv
+SIZE: 2798169 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97847e+09
+META: # l2_lat=281
+META: # hbm_lat=680
+META: # thr_adj_at_floor=480.487
+META: # partition_c0=311.657
+META: # partition_c1=492.575
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s4_batch.csv
+SIZE: 2786623 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97802e+09
+META: # l2_lat=282
+META: # hbm_lat=680
+META: # thr_adj_at_floor=481.064
+META: # partition_c0=311.655
+META: # partition_c1=492.744
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s5_batch.csv
+SIZE: 2803309 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97776e+09
+META: # l2_lat=282
+META: # hbm_lat=681
+META: # thr_adj_at_floor=481.69
+META: # partition_c0=312.192
+META: # partition_c1=492.458
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s6_batch.csv
+SIZE: 2806436 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97833e+09
+META: # l2_lat=281
+META: # hbm_lat=679
+META: # thr_adj_at_floor=479.986
+META: # partition_c0=311.718
+META: # partition_c1=492.881
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s7_batch.csv
+SIZE: 2803455 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97817e+09
+META: # l2_lat=282
+META: # hbm_lat=679
+META: # thr_adj_at_floor=480.535
+META: # partition_c0=311.623
+META: # partition_c1=493.733
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s8_batch.csv
+SIZE: 2803142 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97862e+09
+META: # l2_lat=282
+META: # hbm_lat=680
+META: # thr_adj_at_floor=480.989
+META: # partition_c0=311.715
+META: # partition_c1=493.008
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: curve_gpu7_s9_batch.csv
+SIZE: 2799229 bytes
+LINES: 57312
+META: # cal_sm_clock=1.97824e+09
+META: # l2_lat=286
+META: # hbm_lat=681
+META: # thr_adj_at_floor=483.515
+META: # partition_c0=315.792
+META: # partition_c1=496.379
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57305
+
+FILE: evict_curve.csv
+SIZE: 2811622 bytes
+LINES: 57351
+META: # cal_sm_clock=1.97811e+09
+META: # l2_lat=282
+META: # hbm_lat=681
+META: # thr_adj_at_floor=481.566
+META: # partition_c0=311.812
+META: # partition_c1=493.148
+HEADER: label,stressor_mb,hop,lat_cyc_raw,clock_raw,lat_cyc_adj
+DATA_ROWS: 57344
+
+FILE: failure_pattern.csv
+SIZE: 1547 bytes
+LINES: 21
+HEADER: run,gpu,seq_idx,mtime,ladder_cliff_mb,victim_mb,dce_cyc,clock_ghz,w50_far,r2_far,spread_far,status
+DATA_ROWS: 20
+
+FILE: gpu2_monitor.csv
+SIZE: 73815 bytes
+LINES: 1501
+HEADER: 2, 345 MHz, 70.51 W, 25, 0 %, 0x0000000000000001
+DATA_ROWS: 1500
+
+FILE: gpu7_batch_monitor.csv
+SIZE: 490 bytes
+LINES: 10
+HEADER: 7, 345 MHz, 68.87 W, 30, 0 %, 0x0000000000000001
+DATA_ROWS: 9
+
+================================================================================
+DONE

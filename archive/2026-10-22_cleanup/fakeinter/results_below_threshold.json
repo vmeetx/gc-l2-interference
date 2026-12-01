@@ -1,0 +1,21 @@
+{
+  "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "sm_arch": "sm_86",
+  "working_set_kb": 480,
+  "threshold_label": "BELOW_THRESHOLD",
+  "n_iter": 60,
+  "n_valid_solo": 60,
+  "n_valid_coex": 60,
+  "solo_p50_ms": 0.033536,
+  "coex_p50_ms": 0.107008,
+  "stressor_p50_ms": 0.011344,
+  "stressor_iters": 6,
+  "delta": 2.190840,
+  "delta_pct": 219.08,
+  "rho_mean": 0.0000,
+  "dominant_class": "I",
+  "interference_mechanism": "cross-SM L2 eviction",
+  "actionable_lever": "reduce aggressor working set below L2 capacity per partition",
+  "clock_logging": true,
+  "notes": "GA107: rho=0 expected; Class I valid at rho=0 via shared L2"
+}

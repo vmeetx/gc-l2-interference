@@ -1,0 +1,38 @@
+#!/bin/bash
+#PBS -N sst
+#PBS -q gpu
+#PBS -l select=1:ncpus=4:ngpus=1:mem=16gb:host=gpu01
+#PBS -l walltime=02:30:00
+#PBS -j oe
+# SST pilot (docs/prereg/SST_2026-11-06.md): module load, build, full-coverage mini-batch (every cell x 2),
+# sst_score.py --sanity; the main batch (every cell x 16) runs only if every sanity row is IN.
+# Submit from the deploy dir (qsub run_sst.pbs there); it needs src/pairs/*, analysis/sst/sst_score.py and
+# analysis/sst/fixtures/ copied flat into it, COMMIT (short hash) and ref_6c22a36/. No path outside $BASE is touched (check_paths.sh).
+BASE=${PBS_O_WORKDIR:?run under PBS (qsub from the deploy dir)}
+cd "$BASE" || exit 1
+LOG="$BASE/pbs_${PBS_JOBID}.log"
+export PAIRS_RUNS_ROOT=$BASE/runs
+export TMPDIR=$BASE/tmp; mkdir -p "$TMPDIR"
+SHORT=$(cat "$BASE/COMMIT" 2>/dev/null || git -C "$BASE" rev-parse --short HEAD 2>/dev/null) || SHORT=""
+[ -n "$SHORT" ] || { echo "no commit id (write it to $BASE/COMMIT)" >> "$LOG"; exit 1; }
+BIN="$BASE/pairs_$SHORT"
+bash "$BASE/check_paths.sh" "$BASE" "$SHORT" >> "$LOG" 2>&1 || { echo "check_paths failed" >> "$LOG"; exit 1; }
+command -v module > /dev/null 2>&1 || { [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh; }
+module load cuda/12.8 >> "$LOG" 2>&1 || { echo "module load cuda/12.8 failed" >> "$LOG"; exit 1; }
+nvcc --version >> "$LOG" 2>&1
+# k_concurrent_hops_dep must match 6c22a36 (ref_6c22a36/ = src/pairs at that commit, copied flat)
+bash sass_diff.sh "$BASE" "$BASE/ref_6c22a36" "$BASE/sass" >> "$LOG" 2>&1 || { echo "sass_diff not identical" >> "$LOG"; exit 1; }
+nvcc -O2 -arch=sm_90 -std=c++17 pairs.cu -o "$BIN" -lcuda -lcublasLt -lcublas >> "$LOG" 2>&1 || { echo "build failed" >> "$LOG"; exit 1; }
+python3 sst_score.py --selftest >> "$LOG" 2>&1 || { echo "sst_score selftest failed" >> "$LOG"; exit 1; }
+RUNS=$PAIRS_RUNS_ROOT
+bash run_pairs.sh --plan sst --smoke --tag sstsmoke_gpu01 --budget-hours 0.3 --bin "$BIN" >> "$LOG" 2>&1
+SB=$(ls -dt "$RUNS"/sstsmoke_gpu01_* 2>/dev/null | head -1)
+[ -n "$SB" ] || { echo "no smoke batch dir" >> "$LOG"; exit 1; }
+python3 sst_score.py --sanity "$SB" > "$SB/SANITY.txt" 2>&1; src=$?
+cat "$SB/SANITY.txt" >> "$LOG"
+[ $src = 0 ] || { echo "SANITY OUT: main batch not started (report: $SB/SANITY.txt)" >> "$LOG"; exit 3; }
+bash run_pairs.sh --plan sst --tag sst_gpu01 --budget-hours 1.5 --bin "$BIN" >> "$LOG" 2>&1
+MB=$(ls -dt "$RUNS"/sst_gpu01_* 2>/dev/null | head -1)
+python3 sst_score.py --selftest "$MB" >> "$LOG" 2>&1
+python3 sst_score.py "$MB" > "$MB/SST_SCORE.txt" 2>&1
+head -n 12 "$MB/SST_SCORE.txt" >> "$LOG"

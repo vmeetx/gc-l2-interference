@@ -1,0 +1,21 @@
+# Provenance hashes (SRC_SHA, make_an.sh e434a829, r6 12c92291) are over exact LF bytes:
+# never let a Windows checkout convert sources, scripts or data to CRLF.
+*.cu   text eol=lf
+*.c    text eol=lf
+*.h    text eol=lf
+*.cpp  text eol=lf
+*.sh   text eol=lf
+*.pbs  text eol=lf
+*.cuh  text eol=lf
+src/pairs/*.md text eol=lf
+*.py   text eol=lf
+*.awk  text eol=lf
+*.csv  text eol=lf
+*.tsv  text eol=lf
+*.json text eol=lf
+*.u32  binary
+analysis/pairs1/SHA256SUMS text eol=lf
+SHA256SUMS text eol=lf
+analysis/sst/*.py text eol=lf
+analysis/sst/SHA256SUMS text eol=lf
+*.md   text eol=lf

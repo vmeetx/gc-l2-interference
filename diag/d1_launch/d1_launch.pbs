@@ -1,0 +1,119 @@
+#!/bin/bash
+#PBS -N d1launch
+#PBS -q gpu
+#PBS -j oe
+# d1_launch.pbs (2026-11-30) DIAGNOSTIC, outside the harness; no data steps, nothing scored. ONE STEP PER SUBMISSION, run in order:
+#   step 1: d1_launch --ctx plain                PASS = d1_join check plain passes
+#   step 2: d1_launch --ctx green                PASS = check green passes AND green B ctx id != step 1's plain ctx id (else UNATTRIBUTED)
+#   step 3: frozen 77653ea harness binary, cell t0_gateup1_B, with cupti_inject.so, after the SASS gate
+#                                                PASS = SASS gate passes, check harness passes, MATCH against step 2
+# Arguments: --step 1|2|3 --node gpu01|gpu02 (bash d1_launch.pbs ...), or the same through qsub -v DIAG_STEP=..,DIAG_NODE=..
+# (PBS does not pass script arguments to a submitted script; README gives the qsub lines). Steps 2 and 3 use the newest PASS
+# output of the previous step on the same node. Each step writes ~/w50/diag_d1_launch/out_<node>_step<N>_<jobid>/ and prints
+# its last line as "STEP<N> PASS" or "STEP<N> FAIL <reason>" (also into STEPS.txt).
+# Submit only after E1 and MECHC have reported, with waitfree disarmed (README).
+set -u -o pipefail
+STEPN=${DIAG_STEP:-}; NODE=${DIAG_NODE:-}
+while [ $# -gt 0 ]; do case $1 in --step) STEPN=$2; shift 2 ;; --node) NODE=$2; shift 2 ;; *) echo "usage: --step 1|2|3 --node gpu01|gpu02"; exit 2 ;; esac; done
+case "$STEPN" in 1|2|3) ;; *) echo "STEP FAIL --step must be 1, 2 or 3 (got '$STEPN')"; exit 2 ;; esac
+case "$NODE" in gpu01|gpu02) ;; *) echo "STEP FAIL --node must be gpu01 or gpu02 (got '$NODE')"; exit 2 ;; esac
+D=${PBS_O_WORKDIR:-$(pwd)}
+cd "$D" || exit 1
+J=${PBS_JOBID:-nojob}; J=${J%%.*}
+O="$D/out_${NODE}_step${STEPN}_$J"; mkdir -p "$O" || exit 1
+S="$O/STEPS.txt"
+sub() { local n=$1 rc; shift; "$@" > "$O/$n.out" 2> "$O/$n.err" < /dev/null; rc=$?; echo "SUB $n rc=$rc" >> "$S"; return $rc; }
+fail() { echo "STEP$STEPN FAIL $*" | tee -a "$S"; echo "RESULT FAIL at $(date -u +%FT%TZ)" >> "$S"; exit 1; }
+pass() { echo "STEP$STEPN PASS" | tee -a "$S"; echo "RESULT PASS at $(date -u +%FT%TZ)" >> "$S"; exit 0; }
+prev() {   # newest out dir of step $1 on this node whose RESULT is PASS
+    local d; for d in $(ls -1dt "$D"/out_"${NODE}"_step"$1"_* 2>/dev/null); do grep -q '^RESULT PASS' "$d/STEPS.txt" 2>/dev/null && { echo "$d"; return 0; }; done; return 1; }
+echo "JOB $J node=$NODE step=$STEPN start=$(date -u +%FT%TZ)" >> "$S"   # short node name only; the hostname is never written
+
+# ---- P6 in-job refusal: another job of ours running or queued on this node -> stop (no usernames written) ----
+qstat -u "$USER" -n -1 > "$O/p6.raw" 2> "$O/p6.err" < /dev/null; r=$?
+OTHERS=$(grep -v "^${J}\." "$O/p6.raw" | awk -v n="$NODE" '($10=="R"||$10=="Q") && index($0,n)>0' | wc -l)
+rm -f "$O/p6.raw"
+echo "p6 qstat_rc=$r other_jobs_on_$NODE=$OTHERS" >> "$S"
+[ $r = 0 ] && [ "$OTHERS" = 0 ] || fail "p6 refusal (qstat rc=$r, other jobs of ours on $NODE=$OTHERS)"
+
+# ---- the previous step must have passed on this node ----
+if [ "$STEPN" -ge 2 ]; then P=$(prev $((STEPN - 1))) || fail "no PASS output of step $((STEPN - 1)) on $NODE"; echo "previous_step_dir $P" >> "$S"; fi
+
+command -v module > /dev/null 2>&1 || { [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh; }
+module load cuda/12.8 > "$O/module.out" 2>&1 || fail "module load cuda/12.8"
+NVCC=$(command -v nvcc); CUDA=$(dirname "$(dirname "$NVCC")")
+CI="$CUDA/extras/CUPTI/include"; CL="$CUDA/extras/CUPTI/lib64"
+[ -f "$CI/cupti.h" ] || { CI="$CUDA/include"; CL="$CUDA/lib64"; }
+export LD_LIBRARY_PATH="$CL:${LD_LIBRARY_PATH:-}"
+echo "toolchain $(nvcc --version | tail -n 1) driver=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -n 1)" >> "$S"
+
+# ---- GPU pick (one query each; recorded): lowest-index GPU with zero compute apps and 0% util ----
+nvidia-smi --query-gpu=index,uuid,utilization.gpu --format=csv,noheader,nounits > "$O/pick_gpus.csv" 2> "$O/pick.err" || fail "pick query (gpus)"
+nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader > "$O/pick_apps.raw" 2>> "$O/pick.err" || fail "pick query (apps)"
+PICK=""
+while IFS=', ' read -r idx uuid util; do
+    [ -z "$idx" ] && continue
+    n=$(grep -c "$uuid" "$O/pick_apps.raw")
+    echo "gpu $idx uuid_prefix=$(echo "${uuid#GPU-}" | cut -c1-8) util=$util compute_apps=$n" >> "$O/pick.txt"
+    [ -z "$PICK" ] && [ "$util" = 0 ] && [ "$n" = 0 ] && PICK=$uuid && PIDX=$idx
+done < "$O/pick_gpus.csv"
+rm -f "$O/pick_gpus.csv" "$O/pick_apps.raw"   # full UUIDs; pick.txt keeps 8-hex prefixes only
+[ -n "$PICK" ] || fail "pick: no GPU with zero compute apps and 0% util (see pick.txt)"
+echo "PICK gpu $PIDX uuid_prefix=$(echo "${PICK#GPU-}" | cut -c1-8)" >> "$S"
+export CUDA_VISIBLE_DEVICES=$PICK
+LOGS() { echo CUBLASLT_LOG_LEVEL=5 CUBLASLT_LOG_FILE="$O/cublaslt_$1.log" CUBLAS_LOGINFO_DBG=1 CUBLAS_LOGDEST_DBG="$O/cublas_$1.log"; }
+
+# ---- steps 1 and 2: standalone ----
+if [ "$STEPN" -le 2 ]; then
+    C=plain; [ "$STEPN" = 2 ] && C=green
+    sub build_d1_launch nvcc -O2 -arch=sm_90 -std=c++17 -I"$D" -I"$CI" "$D/d1_launch.cu" -o "$O/d1_launch" -L"$CL" -lcuda -lcublas -lcupti || fail "build d1_launch"
+    # shellcheck disable=SC2046
+    sub "launch_$C" env $(LOGS "$C") "$O/d1_launch" --ctx "$C" --sms 92 --calls 10 || fail "d1_launch --ctx $C rc!=0"
+    sub "join_$C" python3 "$D/d1_join.py" check "$O/launch_$C.out" --expect "$C" --sms 92 --calls 10 --node "$NODE"; r=$?
+    tail -n 6 "$O/join_$C.out" >> "$S"
+    [ $r = 0 ] || fail "d1_join check $C: $(grep -E '^(ROUTE_DISAGREE|ROUTE_MISSING route=callback|UNATTRIBUTED|FIELD_INSANE)' "$O/join_$C.out" | cut -c1-120 | tr '\n' ' ')"
+    if [ "$STEPN" = 2 ]; then
+        sub step2ctx python3 "$D/d1_join.py" step2ctx "$P/launch_plain.out" "$O/launch_green.out"; r=$?
+        cat "$O/step2ctx.out" >> "$S"
+        [ $r = 0 ] || fail "$(cat "$O/step2ctx.out")"
+    fi
+    pass
+fi
+
+# ---- step 3: frozen 77653ea binary, SASS gate, harness cell with the injection library ----
+sub build_inject nvcc -O2 -std=c++17 -Xcompiler -fPIC -shared -I"$D" -I"$CI" "$D/cupti_inject.cu" -o "$O/cupti_inject.so" -L"$CL" -lcuda -lcupti || fail "build cupti_inject.so"
+mkdir -p "$O/src77" && tar -xzf "$D/pairs_77653ea_src.tgz" -C "$O/src77" || fail "extract pairs_77653ea_src.tgz"
+echo "src_tgz_sha256 $(sha256sum "$D/pairs_77653ea_src.tgz" | cut -c1-64)" >> "$S"
+# build line as run_gated.pbs:83 at 77653ea
+( cd "$O/src77/src/pairs" && nvcc -O2 -arch=sm_90 -std=c++17 pairs.cu -o "$O/pairs_77653ea" -lcuda -lcublasLt -lcublas ) > "$O/build_77653ea.out" 2> "$O/build_77653ea.err" || fail "build 77653ea"
+BH=$(sha256sum "$O/pairs_77653ea" | cut -c1-16)   # as run_pairs.sh:515
+# full-SASS sha256 identical to run_gated.pbs:48-51 at 77653ea (sass_hash_gate): cuobjdump from nvcc's bin dir (:78), dump to a file,
+# rc 0 and non-empty, sha256 of stdin
+CUOBJ="$(dirname "$NVCC")/cuobjdump"
+"$CUOBJ" -sass "$O/pairs_77653ea" > "$O/sass_dump.txt" 2> "$O/sass_dump.err"; r=$?
+[ $r = 0 ] && [ -s "$O/sass_dump.txt" ] || fail "sass_dump cuobjdump rc=$r, dump $(wc -c < "$O/sass_dump.txt")B"
+SASS=$(sha256sum < "$O/sass_dump.txt" | cut -c1-64)
+# harness_ref.txt (Veer): per node "sass_sha256 <node> <64 hex>", optional "binhash <node> <16 hex>", "source <node> <where from>"
+REF=$(awk -v n="$NODE" '$1=="sass_sha256" && $2==n {print $3}' "$D/harness_ref.txt" 2>/dev/null)
+RBH=$(awk -v n="$NODE" '$1=="binhash" && $2==n {print $3}' "$D/harness_ref.txt" 2>/dev/null)
+echo "sass_sha256 rebuilt=$SASS ref_77653ea_$NODE=${REF:-missing}" >> "$S"
+echo "binhash rebuilt=$BH ref_77653ea_$NODE=${RBH:-none_recorded}" >> "$S"
+[ -n "$REF" ] || fail "SASS gate: no sass_sha256 for $NODE in harness_ref.txt"
+[ "$SASS" = "$REF" ] || fail "SASS gate: SASS_MISMATCH (rebuilt binary is not 77653ea's on $NODE)"
+[ -z "$RBH" ] || [ "$BH" = "$RBH" ] || fail "binhash mismatch"
+ARGS=$(grep '^CELL t0_gateup1_B ' "$O/src77/src/pairs/pilot_cells.md" | cut -d' ' -f3-)
+[ -n "$ARGS" ] || fail "cell t0_gateup1_B not found in pilot_cells.md"
+echo "cell t0_gateup1_B args: $ARGS (pilot_cells.md:$(grep -n '^CELL t0_gateup1_B ' "$O/src77/src/pairs/pilot_cells.md" | cut -d: -f1))" >> "$S"
+mkdir -p "$O/proc_inject"
+# shellcheck disable=SC2046,SC2086
+sub harness_inject env CUDA_INJECTION64_PATH="$O/cupti_inject.so" D1TRACE_OUT="$O/harness_trace.txt" $(LOGS harness) \
+    "$O/pairs_77653ea" $ARGS --out "$O/proc_inject" --binhash "$BH" --cell inject_t0_gateup1_B || fail "harness run rc!=0 (see harness_inject.err)"
+# stop condition (PROMPT.txt): injection ignored -> no trace, or no RUN line from InitializeInjection
+grep -q '^RUN cupti_inject' "$O/harness_trace.txt" 2>/dev/null || fail "CUDA_INJECTION64_PATH ignored: no trace from cupti_inject.so (STOP, do not work around)"
+sub join_harness python3 "$D/d1_join.py" check "$O/harness_trace.txt" --expect harness --sms 92 --node "$NODE"; r=$?
+tail -n 6 "$O/join_harness.out" >> "$S"
+[ $r = 0 ] || fail "d1_join check harness: $(grep -E '^(ROUTE_DISAGREE|ROUTE_MISSING route=callback|UNATTRIBUTED|FIELD_INSANE)' "$O/join_harness.out" | cut -c1-120 | tr '\n' ' ')"
+sub compare python3 "$D/d1_join.py" compare "$P/launch_green.out" "$O/harness_trace.txt" --label step2_green,harness; r=$?
+cat "$O/compare.out" >> "$S"
+[ $r = 0 ] || fail "$(cat "$O/compare.out")"
+pass

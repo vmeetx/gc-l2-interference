@@ -1,0 +1,7 @@
+def|--stop-flag-device
+seed1|--stop-flag-device --chain-seed 1
+seed2|--stop-flag-device --chain-seed 2
+seed3|--stop-flag-device --chain-seed 3
+pe1|--stop-flag-device --flag-poll-every 1
+pe1ts|--stop-flag-device --flag-poll-every 1 --ts-atomics-off
+stamp|--stop-flag-device --stressor-stamp-every 1

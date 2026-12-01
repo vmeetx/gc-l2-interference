@@ -1,0 +1,2 @@
+index, uuid, pci.bus_id, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, temperature.memory, utilization.gpu [%], utilization.memory [%], memory.used [MiB], memory.free [MiB], ecc.errors.corrected.volatile.total, ecc.errors.uncorrected.volatile.total, clocks_event_reasons.active
+7, GPU-47332ec9-ecba-0a1b-020e-4a572735cd83, 00000000:C2:00.0, 345 MHz, 2619 MHz, 68.48 W, 29, 34, 0 %, 0 %, 8 MiB, 81083 MiB, 1, 0, 0x0000000000000001

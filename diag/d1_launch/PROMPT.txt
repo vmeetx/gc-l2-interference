@@ -1,0 +1,48 @@
+TASK: record which kernel D1 actually launches (diagnostic only; simple test; no harness change)
+
+WHY (one line): the paper says bytes in flight explain D1's excess HBM share, but D1's own bytes in flight are unknown; step one is knowing exactly which cuBLAS kernel D1 runs and with what launch config, in a normal context and in its 92-SM green context, on both nodes.
+
+STANDING RULES: no runs without Veer's GO. CC builds and reports, then STOPS; Veer reviews and commits; CC never commits or pushes. Do not touch src/pairs or any frozen code (freeze in force until E1/MECHC report). Never edit scorers. No heredocs. No placeholders in commands; label every shell (bash on mgmt01 / PowerShell on laptop). No pipe hides an exit code. No time estimates. No subagents. Mask other users' IDs (strip pid/uid).
+
+WHERE: new folder outside the harness: laptop worktree <DRIVE>\Research\GCpaper\_private\wt_wave1b\diag\d1_launch\ .
+
+TIMING: this job runs only AFTER E1 and MECHC have reported. waitfree.sh launches them as soon as both nodes are free; a diagnostic job on a node at that moment makes P6 refuse E1/MECHC. Do not submit while waitfree.sh is armed or any of our jobs is queued/running.
+
+BUILD THREE THINGS:
+
+1) d1_launch.cu (standalone program)
+- Takes: --ctx plain|green, --sms 92, --calls 10.
+- Does: D1's exact call, copied (not retyped) from 77653ea pairs.cu: cublasGemmEx(T,N,M,K) bf16 in/out, CUBLAS_COMPUTE_32F, CUBLAS_GEMM_DEFAULT, same shape, same workspace setting, math mode, pointer mode, leading dimensions, cudaMalloc buffers; green mode creates the green context and stream the same way pairs.cu does (92-SM group). Cite the pairs.cu line numbers copied from in a comment.
+- Records every launch of all --calls calls, including any extra kernels (e.g. a split-K reduce), by two independent routes in the same run:
+  a) CUPTI activity tracing (CUPTI_ACTIVITY_KIND_CONCURRENT_KERNEL);
+  b) CUPTI driver-API callbacks on cuLaunchKernel / cuLaunchKernelEx, name via cuFuncGetName (CUDA >= 12.3; cluster has 12.8).
+  Rationale: nsys (which uses CUPTI activity) recorded zero kernels in all 19 earlier green-context traces; route (b) must still see launches if (a) is blind in green contexts.
+- Prints one line per launch per route, fixed format:
+  LAUNCH node=<gpu01|gpu02> route=<activity|callback> ctx=<plain|green> call=<i> name=<demangled> grid=<x,y,z> block=<x,y,z> regs=<n or na> smem_static=<b or na> smem_dyn=<b> dur_ns=<n or na> ctx_id=<n> green_ctx_id=<n or none>
+  (callback route: regs/smem_static via cuFuncGetAttribute on the launched function.)
+- If CUPTI activity is refused (permission), print CUPTI_REFUSED with the error string; route (b) continues.
+- Environment: CUBLASLT_LOG_LEVEL=5 (shows whether the Lt path ran; primary log) and CUBLAS_LOGINFO_DBG=1 (API calls only; secondary). Each to its own file.
+
+2) cupti_inject.so (the check that can fail, on the unchanged binary)
+- A CUPTI injection library loaded via CUDA_INJECTION64_PATH into the unchanged harness binary; uses route (b) driver-API callbacks only and prints the same LAUNCH lines (route=callback_harness). No harness source change.
+- Also run the harness binary once under nsys profile --trace=cuda, as a secondary record.
+
+3) diag_d1_launch.pbs (one job per node; its own chain, no data steps)
+- Pins the node (host=gpu01 or host=gpu02); standard select line as run_gated.sh uses.
+- Preflight in-job: refuse if any other job of ours is on that node (same test as P6); pick an idle GPU with the same picker rule the harness uses and record its UUID; record the watcher label (CLEAN / TENANT_IDLE / CONTAMINATED) for the GPU at start and end; record driver version.
+- Harness binary: rebuild from the deployed 77653ea archive exactly as run_gated.pbs does, record the build hash and full-SASS sha256 (as the harness records them), and confirm the build hash matches 77653ea's recorded binhash where one exists.
+- Steps: build d1_launch and cupti_inject; run d1_launch --ctx plain; run d1_launch --ctx green; run the harness binary for one D1-alone cell with cupti_inject; run it once under nsys. The D1-alone flag set must already exist in a committed cells file (name the file and line; do not invent flags).
+- Outputs to ~/w50/diag_d1_launch/out_<node>_<jobid>/ .
+
+DEPLOY: after building and self-checking on the laptop, STOP for Veer's commit. Deploy only from that commit: git archive of the commit -> one scp -> sha256 compared on laptop and mgmt01 -> tools/deploy.sh. Do not submit until Veer says GO.
+
+REPORT BACK (short):
+- Table, one row per node x source: node | source (plain-activity, plain-callback, green-activity, green-callback, harness-callback, harness-nsys) | name | grid | block | regs | smem_static | smem_dyn | kernels per call.
+- MATCH or MISMATCH, per node: standalone-green vs harness-callback on name, grid, block, regs, smem. harness-callback is ground truth. If MISMATCH, name the field.
+- nsys: if it saw no kernels, report "nsys saw no kernels (known issue)"; this is not a MISMATCH.
+- Whether CUPTI activity attributed launches in the green context, or was blank (state per node).
+- PLAIN vs GREEN per node: same kernel and grid, or different.
+- gpu01 vs gpu02 (drivers 570 vs 580): same kernel and grid, or different.
+- Any CUPTI_REFUSED, driver versions, GPU UUIDs (prefix), watcher labels, build hash, paths of all outputs and logs.
+
+STOP CONDITIONS: if anything requires changing frozen code, stop and report. If CUDA_INJECTION64_PATH is ignored or conflicts with the harness's own watcher, stop and report rather than working around it.

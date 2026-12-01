@@ -1,0 +1,48 @@
+Device: NVIDIA H100 80GB HBM3  sm_90  SMs=132  L2=50.0 MiB
+Clock: 1.952 GHz (dependent-chain probe)
+
+[CHECK A] Does skipping l2_flush() reveal L2 latency?
+  CheckA  1 MB p50= 691 cyc [DRAM]
+  CheckA  4 MB p50= 695 cyc [DRAM]
+  CheckA  8 MB p50= 694 cyc [DRAM]
+  CheckA 16 MB p50= 698 cyc [DRAM]
+  CheckA 24 MB p50= 691 cyc [DRAM]
+  CheckA 32 MB p50= 279 cyc [L2]
+  CheckA 48 MB p50= 295 cyc [L2]
+[CHECK A RESULT] Flush buffer NOT culprit — DRAM latency persists without flush
+
+[CHECK B] Does k_warm populate L2? (1 MB only, repeated measurement)
+  CheckB rep  1 p50= 271 cyc [L2]
+  CheckB rep  2 p50= 266 cyc [L2]
+  CheckB rep  3 p50= 266 cyc [L2]
+  CheckB rep  4 p50= 266 cyc [L2]
+  CheckB rep  5 p50= 266 cyc [L2]
+  CheckB rep  6 p50= 265 cyc [L2]
+  CheckB rep  7 p50= 265 cyc [L2]
+  CheckB rep  8 p50= 265 cyc [L2]
+  CheckB rep  9 p50= 265 cyc [L2]
+  CheckB rep 10 p50= 266 cyc [L2]
+[CHECK B RESULT] k_warm IS populating L2 — latency stable at L2 tier
+
+[CHECK C] Does k_chase_diag self-evict during measurement? (1 MB, 10 cold reps)
+  CheckC rep  1 p50= 283 cyc [L2]
+  CheckC rep  2 p50= 279 cyc [L2]
+  CheckC rep  3 p50= 280 cyc [L2]
+  CheckC rep  4 p50= 412 cyc [DRAM]
+  CheckC rep  5 p50= 282 cyc [L2]
+  CheckC rep  6 p50= 286 cyc [L2]
+  CheckC rep  7 p50= 286 cyc [L2]
+  CheckC rep  8 p50= 410 cyc [DRAM]
+  CheckC rep  9 p50= 287 cyc [L2]
+  CheckC rep 10 p50= 284 cyc [L2]
+[CHECK C RESULT] Some cold reps read below 500 cyc — cold baseline is not DRAM
+Note: if Check A also fails, working set never reaches L2 regardless of warm state
+
+═══════════════════════════════════════════
+  h100rev10testing — ladder culprit summary
+═══════════════════════════════════════════
+  Check A (no-flush):   FAIL (deeper issue)
+  Check B (warm loads): PASS (warm works)
+  Check C (self-evict): expected DRAM on cold allocation
+  Primary culprit diagnosis: k_warm loads correctly but something between warm and measure evicts the data. Suspect flush buffer reallocation or inter-kernel eviction.
+═══════════════════════════════════════════

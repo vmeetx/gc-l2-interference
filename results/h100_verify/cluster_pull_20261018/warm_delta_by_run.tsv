@@ -1,0 +1,26 @@
+curve	log	warm_delta_cyc	group(<=405 low)	thr_far_cyc	floor_at_thr_mid	floor_at_thr_far	W50_linear_raw_MB	W50_logistic_normalized_MB	note
+curve_gpu2_s1.csv	rev17_gpu2_s1.log	403	low	630.0	0.168	0.0	NA	48.06	no raw crossing of 0.5
+curve_gpu2_s2.csv	rev17_gpu2_s2.log	414	high	570.0	0.172	0.0	19.38	18.43	-
+curve_gpu5_s10_batch.csv	rev17_gpu5_s10_batch.log	391	low						EMPTY FILE
+curve_gpu5_s1_batch.csv	rev17_gpu5_s1_batch.log	406	high	570.0	0.192	0.005	19.91	18.55	-
+curve_gpu5_s2.csv	rev17_gpu5_s2.log	408	high	550.0	0.179	0.0	20.27	19.25	-
+curve_gpu5_s2_batch.csv	rev17_gpu5_s2_batch.log	408	high	550.0	0.197	0.005	18.72	18.25	-
+curve_gpu5_s3_batch.csv	rev17_gpu5_s3_batch.log	390	low	590.0	0.198	0.003	NA	47.61	no raw crossing of 0.5
+curve_gpu5_s4_batch.csv	rev17_gpu5_s4_batch.log	408	high	550.0	0.191	0.005	20.06	18.81	-
+curve_gpu5_s5_batch.csv	rev17_gpu5_s5_batch.log	390	low	550.0	0.192	0.005	NA	47.94	no raw crossing of 0.5
+curve_gpu5_s6_batch.csv	rev17_gpu5_s6_batch.log	391	low	570.0	0.176	0.0	NA	45.8	no raw crossing of 0.5
+curve_gpu5_s7_batch.csv	rev17_gpu5_s7_batch.log	390	low	550.0	0.191	0.005	NA	45.41	no raw crossing of 0.5
+curve_gpu5_s8_batch.csv	rev17_gpu5_s8_batch.log	406	high	550.0	0.195	0.004	19.19	18.39	-
+curve_gpu5_s9_batch.csv	rev17_gpu5_s9_batch.log	409	high	550.0	0.181	0.0	19.29	18.67	-
+curve_gpu7_s1.csv	rev17_gpu7_s1.log	421	high	550.0	0.171	0.0	19.15	18.74	-
+curve_gpu7_s10_batch.csv	rev17_gpu7_s10_batch.log	420	high	550.0	0.166	0.0	19.25	18.85	-
+curve_gpu7_s11_batch.csv	rev17_gpu7_s11_batch.log	420	high	550.0	0.16	0.001	19.21	18.77	-
+curve_gpu7_s1_batch.csv	rev17_gpu7_s1_batch.log	421	high	570.0	0.168	0.0	20.36	19.3	-
+curve_gpu7_s2_batch.csv	rev17_gpu7_s2_batch.log	403	low	550.0	0.171	0.001	36.09	61.82	-
+curve_gpu7_s3_batch.csv	rev17_gpu7_s3_batch.log	420	high	550.0	0.17	0.001	19.77	19.07	-
+curve_gpu7_s4_batch.csv	rev17_gpu7_s4_batch.log	404	low	550.0	0.168	0.001	NA	44.09	no raw crossing of 0.5
+curve_gpu7_s5_batch.csv	rev17_gpu7_s5_batch.log	403	low	550.0	0.18	0.002	84.54	100.0	-
+curve_gpu7_s6_batch.csv	rev17_gpu7_s6_batch.log	421	high	550.0	0.171	0.001	19.78	19.18	-
+curve_gpu7_s7_batch.csv	rev17_gpu7_s7_batch.log	421	high	550.0	0.169	0.0	19.39	18.74	-
+curve_gpu7_s8_batch.csv	rev17_gpu7_s8_batch.log	403	low	550.0	0.18	0.002	NA	41.29	no raw crossing of 0.5
+curve_gpu7_s9_batch.csv	rev17_gpu7_s9_batch.log	405	low	550.0	0.181	0.0	19.29	18.28	-

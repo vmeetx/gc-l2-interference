@@ -1,0 +1,21 @@
+# gated_registry.tsv: prereg id -> committed prereg file, registered scorer, the SHA256SUMS that pins the scorer (repo-relative paths).
+# run_gated.sh reads this file (GATED_REGISTRY overrides it for --selftest). Only registered, hashed scorers are listed. Tab-separated.
+#id	prereg	scorer	sums
+PAIRS4	docs/prereg/PAIRS4_2026-11-08.md	analysis/pairs4/pairs4_score.py	analysis/pairs4/SHA256SUMS
+PAIRS4b	docs/prereg/PAIRS4b_2026-11-08.md	analysis/pairs4/pairs4_score.py	analysis/pairs4/SHA256SUMS
+TUNER_G1	docs/prereg/TUNER_G1_2026-11-09.md	analysis/tuner/tuner_g1_score.py	analysis/tuner/SHA256SUMS
+BWMETER	docs/prereg/BWMETER_2026-11-09.md	analysis/tuner/bwmeter_score.py	analysis/tuner/SHA256SUMS
+CONFIRM	docs/prereg/CONFIRM_2026-11-09.md	analysis/tuner/confirm_score.py	analysis/tuner/SHA256SUMS
+RW	docs/prereg/RW_2026-11-09.md	analysis/rw/rw_score.py	analysis/rw/SHA256SUMS
+MECH	docs/prereg/MECH_2026-11-10.md	analysis/mech/mech_score.py	analysis/mech/SHA256SUMS
+R1R3	docs/prereg/R1R3_2026-11-25.md	analysis/r1r3/pilot_score_8416cda.py	analysis/r1r3/SHA256SUMS
+T1	docs/prereg/T1_2026-11-28.md	analysis/t1/t1_score.py	analysis/t1/SHA256SUMS
+T1SMOKE	docs/prereg/T1_2026-11-28.md	analysis/t1/smoke_check.py	analysis/t1/SHA256SUMS
+T2	docs/prereg/T2_2026-11-28.md	analysis/t2/t2_score.py	analysis/t2/SHA256SUMS
+REPRO	docs/prereg/REPRO_RW_2026-11-29.md	analysis/repro/repro_score.py	analysis/repro/SHA256SUMS
+MECHX	docs/explore/MECHX_none_EXPLORATORY	analysis/mechx/mechx_explore.py	analysis/mechx/SHA256SUMS
+MECHX2	docs/explore/MECHX2a_none_EXPLORATORY	analysis/mechx/mechx_explore.py	analysis/mechx/SHA256SUMS
+E1	docs/prereg/E1_2026-11-29.md	analysis/e1/e1_score.py	analysis/e1/SHA256SUMS
+MECHC	docs/prereg/MECHC_2026-11-29.md	analysis/mechc/mechc_score.py	analysis/mechc/SHA256SUMS
+DIAG_D1	docs/diag/DIAG_D1_2026-11-29.md	analysis/diag/d1_busy.py	analysis/diag/SHA256SUMS
+MECHC2	docs/prereg/MECHC2_2026-11-30.md	analysis/mechc2/mechc2_score.py	analysis/mechc2/SHA256SUMS

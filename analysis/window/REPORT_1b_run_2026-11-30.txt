@@ -1,0 +1,31 @@
+[gpu01] batch <DRIVE>/<private_runs>/e1_mechc_20261130/runs/gated_gpu01_g2_20261130_1237
+[gpu01] probe_solo=2266.4286 GB/s n_ctl=6
+[gpu01]   E1_p_gu1: n=6 nb_scored=2029.0833 nb_win=1817.6603 GB/s share_scored=0.6695 share_win=0.6447 sum_scored=3.0306 sum_win=2.8192 TB/s
+[gpu01]   E1_p_gu1: error_bound_frac min=0.1002 median=0.1006 p90=0.1009 max=0.1022 blocks=48 void=0/48
+[gpu01]   E1_p_gu8: n=6 nb_scored=2025.2687 nb_win=1816.3962 GB/s share_scored=0.6705 share_win=0.6460 sum_scored=3.0207 sum_win=2.8118 TB/s
+[gpu01]   E1_p_gu8: error_bound_frac min=0.1002 median=0.1003 p90=0.1009 max=0.1016 blocks=48 void=0/48
+[gpu01]   E1_p_gu16: n=6 nb_scored=2043.0717 nb_win=1844.9814 GB/s share_scored=0.6690 share_win=0.6460 sum_scored=3.0541 sum_win=2.8560 TB/s
+[gpu01]   E1_p_gu16: error_bound_frac min=0.1002 median=0.1005 p90=0.1009 max=0.1012 blocks=48 void=0/48
+[gpu01]   E1_p_gu64: n=6 nb_scored=1944.8733 nb_win=1671.4732 GB/s share_scored=0.6133 share_win=0.5768 sum_scored=3.1713 sum_win=2.8979 TB/s
+[gpu01]   E1_p_gu64: error_bound_frac min=0.1344 median=0.1361 p90=0.1374 max=0.1435 blocks=48 void=0/48
+[gpu01]   E1_p_gu256: n=6 nb_scored=1191.4431 nb_win=978.0816 GB/s share_scored=0.4086 share_win=0.3619 sum_scored=2.9158 sum_win=2.7024 TB/s
+[gpu01]   E1_p_gu256: error_bound_frac min=0.3364 median=0.3452 p90=0.3471 max=0.3499 blocks=48 void=0/48
+[gpu01]   E1_p_gu8_d50: n=6 nb_scored=1187.5354 nb_win=1082.2549 GB/s share_scored=0.4380 share_win=0.4153 sum_scored=2.7115 sum_win=2.6062 TB/s
+[gpu01]   E1_p_gu8_d50: error_bound_frac min=0.2500 median=0.2533 p90=0.2673 max=0.2821 blocks=48 void=0/48
+[gpu01] CHECK PASS: window-matched D1 share at M=8 0.6460 in [0.636, 0.6705]
+[gpu02] batch <DRIVE>/<private_runs>/e1_mechc_20261130/runs/gated_gpu02_g4_20261130_1235
+[gpu02] probe_solo=2268.0241 GB/s n_ctl=6
+[gpu02]   E1_p_gu1: n=6 nb_scored=2042.6929 nb_win=1808.8011 GB/s share_scored=0.6730 share_win=0.6457 sum_scored=3.0352 sum_win=2.8013 TB/s
+[gpu02]   E1_p_gu1: error_bound_frac min=0.0999 median=0.1004 p90=0.1008 max=0.1014 blocks=48 void=0/48
+[gpu02]   E1_p_gu8: n=6 nb_scored=2031.3808 nb_win=1808.7974 GB/s share_scored=0.6726 share_win=0.6465 sum_scored=3.0203 sum_win=2.7977 TB/s
+[gpu02]   E1_p_gu8: error_bound_frac min=0.0998 median=0.1002 p90=0.1007 max=0.1012 blocks=48 void=0/48
+[gpu02]   E1_p_gu16: n=6 nb_scored=2041.1315 nb_win=1830.3042 GB/s share_scored=0.6712 share_win=0.6467 sum_scored=3.0411 sum_win=2.8302 TB/s
+[gpu02]   E1_p_gu16: error_bound_frac min=0.1002 median=0.1005 p90=0.1008 max=0.1012 blocks=48 void=0/48
+[gpu02]   E1_p_gu64: n=6 nb_scored=1976.9392 nb_win=1687.0024 GB/s share_scored=0.6190 share_win=0.5809 sum_scored=3.1938 sum_win=2.9039 TB/s
+[gpu02]   E1_p_gu64: error_bound_frac min=0.1336 median=0.1344 p90=0.1350 max=0.1354 blocks=48 void=0/48
+[gpu02]   E1_p_gu256: n=6 nb_scored=1209.4194 nb_win=978.8462 GB/s share_scored=0.4120 share_win=0.3618 sum_scored=2.9357 sum_win=2.7051 TB/s
+[gpu02]   E1_p_gu256: error_bound_frac min=0.3416 median=0.3456 p90=0.3478 max=0.3490 blocks=48 void=0/48
+[gpu02]   E1_p_gu8_d50: n=6 nb_scored=1192.7102 nb_win=1091.3724 GB/s share_scored=0.4398 share_win=0.4180 sum_scored=2.7121 sum_win=2.6108 TB/s
+[gpu02]   E1_p_gu8_d50: error_bound_frac min=0.2500 median=0.2531 p90=0.2619 max=0.2697 blocks=48 void=0/48
+[gpu02] CHECK PASS: window-matched D1 share at M=8 0.6465 in [0.64, 0.6726]
+WINDOW_BW PASS

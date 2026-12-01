@@ -1,0 +1,20 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "arch": "sm_86",
+  "sm_count": 20,
+  "clock_idle_mhz": 285,
+  "clock_max_mhz": 2100,
+  "jitter_p95_ns": 0,
+  "jitter_max_ns": 1024,
+  "barsync_overhead_ns": -206284.80,
+  "barsync_diff_pct": -2.2442,
+  "stressor_mean_ms": 954.99,
+  "stressor_cv": 0.0338,
+  "passes_for_2x_victim": 1,
+  "coloc_achieved": "NO",
+  "coloc_rate": 0.000,
+  "blocks_fit_at_48kb_smem": 2,
+  "pass": 7,
+  "fail": 0,
+  "warn": 10
+}

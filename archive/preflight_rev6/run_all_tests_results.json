@@ -1,0 +1,18 @@
+{
+  "run_date": "2026-10-13T01:29:20+05:30",
+  "phase0b_anchor": "N/A",
+  "results": {
+    "compile": "PASS",
+    "test_a_standard": "PASS",
+    "test_b_sweep": "PASS",
+    "test_c_stressor_only": "PASS",
+    "test_d_dump_smid": "PASS",
+    "test_e_per_iter_delta": "PASS",
+    "test_f_delay_sweep": "DONE"
+  },
+  "output_files": {
+    "sweep_csv": "/mnt/d/kernel/interference/formal/sweep_results.csv",
+    "delay_csv": "/mnt/d/kernel/interference/formal/delay_sweep.csv",
+    "log": "/mnt/d/kernel/interference/formal/run_all_tests.log"
+  }
+}

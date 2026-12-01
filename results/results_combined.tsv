@@ -1,0 +1,1 @@
+run	gpu	epoch	status	timestamp	warm_delta_cyc	warm_delta_pct	solo_cyc	coex_cyc	w_low_mb	w_high_mb	w_range_mb	pinned_cyc	half_pinned_cyc	unpinned_cyc	s12_verdict	null_evict_floor	l2_lat	hbm_lat	victim_mb	ghz

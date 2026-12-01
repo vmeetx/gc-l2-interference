@@ -1,0 +1,211 @@
+#!/bin/bash
+#PBS -N gated
+#PBS -q gpu
+#PBS -j oe
+# run_gated.pbs: the job half of run_gated.sh (DR50). Submitted only by run_gated.sh, which sets host= and walltime on the
+# qsub command line and passes GATED_DIR, GATED_CELLS, GATED_PREREG, GATED_NODE, GATED_SCORER with -v.
+# Same pieces as run_pilot.pbs (l.25-58), in the same order, with every exit code recorded: check_paths, module + nvcc,
+# sass_diff (k_concurrent_hops_dep), build, pairs --selftest, scorer --selftest, full-SASS sha256, the 100 ms sidecar,
+# run_pairs.sh --plan pilot (watcher + dmon pick, UUID pin, labels, quiet gate, GLOBAL_STOP), then the registered scorer.
+# No calibration (registered cells files are fixed) and no nsys (outside the scored batch; gap C is its own G-item).
+# Exit: 0 = complete, no FAILED line; 3 = completed but the runner stopped (GLOBAL_STOP, REPICK_STOP, NO_GPU_MEM, ...);
+# 1 = any FAILED line (nonzero step, empty output, skipped gate, wrong host). Test hooks: GATED_FAKE, GATED_FAKE_BIN,
+# GATED_RUNNER, GATED_SASS_STUB, GATED_NVSMI (used only by run_gated.sh --selftest).
+set -u -o pipefail
+BASE=${PBS_O_WORKDIR:?run under PBS via run_gated.sh}
+cd "$BASE" || exit 1
+G=${GATED_DIR:?}; M="$G/MANIFEST.txt"; CELLS=${GATED_CELLS:?}; NODE=${GATED_NODE:?}; SCORER=${GATED_SCORER:?}
+FAILED=0 STOPPED=""
+fail() { echo "FAILED $*" >> "$M"; FAILED=1; }
+step() {   # step NAME cmd... : stdout/stderr to files, rc recorded; nonzero -> FAILED
+    local n=$1 rc; shift
+    "$@" > "$G/step_$n.out" 2> "$G/step_$n.err" < /dev/null; rc=$?
+    echo "STEP $n rc=$rc" >> "$M"; [ $rc = 0 ] || fail "step $n rc=$rc (see $G/step_$n.err)"; return $rc
+}
+nonempty() { [ -s "$2" ] && echo "OUTPUT $1 ok $(wc -c < "$2")B" >> "$M" || fail "empty or missing output $1 ($2)"; }
+finish() {
+    echo "RESULT failed=$FAILED stopped=${STOPPED:-none} at $(date -u +%FT%TZ)" >> "$M"
+    if [ -n "${BATCH:-}" ] && [ -d "$BATCH" ]; then cp "$M" "$BATCH/MANIFEST.txt" || { echo "FAILED copy MANIFEST into batch" >> "$M"; FAILED=1; }; fi
+    [ $FAILED = 1 ] && exit 1; [ -n "$STOPPED" ] && exit 3; exit 0
+}
+# Identifiers (Veer, 25 Nov): only the short node name (gpu01/gpu02, validated by preflight P0) goes into files and dir
+# names; the machine's own hostname is compared, never written.
+J=${PBS_JOBID:-none}; J=${J%%.*}   # job number only (the server suffix is a cluster host name)
+if [ "$(hostname -s)" = "$NODE" ]; then echo "JOB $J node=$NODE host_ok start=$(date -u +%FT%TZ)" >> "$M"
+    timeout "${GATED_NVSMI_TO:-30}" "${GATED_NVSMI:-nvidia-smi}" --query-gpu=index,power.limit,enforced.power.limit --format=csv,noheader > "$G/power_limit.txt" 2>&1; r=$?
+    [ $r = 124 ] && { fail "NVSMI_TIMEOUT power_limit query hung > ${GATED_NVSMI_TO:-30}s"; finish; }
+    echo "power_limit rc=$r $(tr '\n' ';' < "$G/power_limit.txt")" >> "$M"   # per GPU: index, power.limit, enforced.power.limit
+else echo "JOB $J node=$NODE host_mismatch start=$(date -u +%FT%TZ)" >> "$M"; fail "host is not the requested node $NODE (actual name not recorded)"; finish; fi
+export PAIRS_RUNS_ROOT=$BASE/runs TMPDIR=$BASE/tmp; mkdir -p "$TMPDIR"
+SHORT=$(cat "$BASE/COMMIT"); TAG="gated_$NODE"
+step check_paths bash "$BASE/check_paths.sh" "$BASE" "$SHORT" "$BASE/run_gated.pbs" "$BASE/$SCORER" "$BASE/$CELLS" "$G" "$PAIRS_RUNS_ROOT/${TAG}_g*" || finish
+# SASS gates (run_pilot.pbs l.34, l.40). GATED_SASS_STUB=1 (self-test only, with GATED_FAKE=1) swaps in GATED_SASS_DIFF and
+# GATED_CUOBJDUMP stubs so both checks run in the dry run (Hamilton G1 #2).
+sass_diff_gate() {
+    step sass_diff bash "$1" "$BASE" "$BASE/ref_6c22a36" "$G/sass" || finish   # per-job dir: concurrent jobs share BASE
+    grep -q "identical" "$G/step_sass_diff.out" || { fail "GATE_SKIPPED sass_diff: no 'identical' line"; finish; }
+}
+sass_hash_gate() {   # hash a non-empty full-SASS dump (an empty dump used to hash to e3b0c442... and pass)
+    local r; "$1" -sass "$BIN" > "$G/sass_dump.txt" 2> "$G/sass_dump.err"; r=$?
+    if [ $r = 0 ] && [ -s "$G/sass_dump.txt" ]; then echo "sass_sha256 $(sha256sum < "$G/sass_dump.txt" | cut -c1-64)" >> "$M"
+    else fail "GATE_SKIPPED sass_sha256: cuobjdump rc=$r, dump $(wc -c < "$G/sass_dump.txt")B"; fi
+}
+# gpuwatch: built once per job into this job's own dir, unconditionally (no mtime test: compute-node clocks run ~10 min
+# behind mgmt01, and two jobs rebuilding one shared $BASE/gpuwatch raced: t12_9e3d14b gpu02 rc=6).
+build_gpuwatch_job() {
+    local cuda inc gw="$G/gpuwatch" lg="$G/gpuwatch_build.log" cc=${GATED_GCC:-gcc} how
+    cuda=${GATED_CUDA_DIR:-$(dirname "$(dirname "$(command -v nvcc)")")}; inc=$cuda/include
+    [ -f "$inc/nvml.h" ] || { fail "GPUWATCH_BUILD nvml.h not found under $inc"; finish; }
+    if "$cc" -O2 "$BASE/gpuwatch.c" -I"$inc" -lnvidia-ml -o "$gw" > "$lg" 2>&1; then how=system_libnvidia-ml
+    elif "$cc" -O2 "$BASE/gpuwatch.c" -I"$inc" -L"$cuda/lib64/stubs" -lnvidia-ml -o "$gw" >> "$lg" 2>&1; then how=cuda_stubs
+    else fail "GPUWATCH_BUILD both link attempts failed (see $lg)"; finish; fi
+    [ -x "$gw" ] || { fail "GPUWATCH_BUILD no executable at $gw"; finish; }
+    "${GATED_LDD:-ldd}" "$gw" > "$G/gpuwatch_ldd.txt" 2>&1
+    echo "gpuwatch_build ok link=$how bin=$gw" >> "$M"
+    echo "gpuwatch_ldd $(grep nvidia-ml "$G/gpuwatch_ldd.txt" | tr -s ' \t' ' ' | head -n 1)" >> "$M"
+    export PAIRS_GPUWATCH="$gw"
+}
+if [ "${GATED_FAKE:-0}" = 1 ]; then
+    [ "${GATED_GPUWATCH_STUB:-0}" = 1 ] && build_gpuwatch_job
+    BIN=${GATED_FAKE_BIN:?}; echo "FAKE binary (self-test): no module or build" >> "$M"
+    if [ "${GATED_SASS_STUB:-0}" = 1 ]; then sass_diff_gate "${GATED_SASS_DIFF:?}"; sass_hash_gate "${GATED_CUOBJDUMP:?}"; fi
+else
+    BIN="$G/pairs_$SHORT"   # per-job binary: two concurrent jobs must not write one $BASE/pairs_<C>
+    command -v module > /dev/null 2>&1 || { [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh; }
+    module load cuda/12.8 > "$G/step_module.out" 2>&1; r=$?; echo "STEP module rc=$r" >> "$M"; [ $r = 0 ] || { fail "module load cuda/12.8 rc=$r"; finish; }
+    step nvcc_version nvcc --version
+    build_gpuwatch_job
+    NVCC=$(command -v nvcc); CUOBJ="$(dirname "$NVCC")/cuobjdump"   # SASS tools from the same bin dir as nvcc
+    echo "toolchain nvcc=$NVCC cuobjdump=$CUOBJ (PATH cuobjdump=$(command -v cuobjdump || echo none))" >> "$M"
+    echo "toolchain nvcc_version $(nvcc --version 2>&1 | tail -n 1)" >> "$M"
+    echo "toolchain cuobjdump_version $("$CUOBJ" --version 2>&1 | tail -n 1)" >> "$M"
+    sass_diff_gate "$BASE/sass_diff.sh"
+    step build nvcc -O2 -arch=sm_90 -std=c++17 pairs.cu -o "$BIN" -lcuda -lcublasLt -lcublas || finish
+    # #20091 = pointer-typed __device__ symbol passed to cudaMemcpyToSymbol (binds the wrong overload; 0bfab9a SMOKE death)
+    if grep -q '#20091' "$G/step_build.err"; then fail "BUILD_WARNING_20091 (see $G/step_build.err)"; finish; fi
+    step pairs_selftest "$BIN" --selftest || finish
+    sass_hash_gate "$CUOBJ"
+    # MECH Step 2: every k_twin instance issues exactly U weight loads of the requested width (twin_sass_gate.sh)
+    bash "$BASE/twin_sass_gate.sh" "$G/sass_dump.txt" > "$G/step_twin_sass.out" 2>&1; r=$?
+    echo "twin_sass_gate rc=$r $(tail -n 1 "$G/step_twin_sass.out")" >> "$M"
+    [ $r = 0 ] || { fail "TWIN_SASS_GATE (see $G/step_twin_sass.out)"; finish; }
+    # meta bif_formula comes from twin.cuh's list: it must equal the gate's ORDER result on this very binary
+    gu=$(sed -n 's/^TWIN_ORDER_UPPER *//p' "$G/step_twin_sass.out" | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' ')
+    bu=$("$BIN" --twin-bif-list 2> /dev/null | sort | tr '\n' ' ')
+    echo "twin_order_upper gate='$gu' binary='$bu'" >> "$M"
+    [ "$gu" = "$bu" ] || { fail "TWIN_BIF_LIST: binary upper_bound list differs from the SASS gate (see MANIFEST twin_order_upper)"; finish; }
+fi
+step scorer_selftest python3 "$BASE/$SCORER" --selftest || finish
+echo "binhash $(sha256sum "$BIN" | cut -c1-16)" >> "$M"
+# ---- D1 preflight liveness gate (Veer, 29 Nov; organiser entry 29: gpu01 E1 D1 busy dropouts to 0.000 from ~18:00) ----
+# Every cells file with a D1 cell (--be gateup*) except diag_* runs, before any cell: (1) a short D1 pilot
+# (preflight_d1_cells.md: gateup1, duty 100, 1 cycle) on the picked GPU with the existing in-process liveness assert;
+# any 'FAIL GEMM_LIVENESS block=' -> "PREFLIGHT NODE_UNFIT", STOPPED=NODE_UNFIT, no batch, nothing scored (chain_t retries later);
+# (2) the same pilot pinned to that GPU with the planted host stall PAIRS_D1_STALL_US: it must trip the same assert, else
+# FAILED PREFLIGHT_PLANT_NOT_TRIPPED; (3) the batch is pinned to that GPU (PAIRS_PIN_GPU=its UUID). No check or threshold changes.
+# Runner output stays in $G/preflight_{clean,plant}/ (not under runs/, so it is never a batch). GATED_PREFLIGHT=0/1 overrides.
+# Visible GPUs at job start (29 Nov): nvidia-smi's list, narrowed by the job's CUDA_VISIBLE_DEVICES when set (as eligible_gpus
+# in run_pairs.sh). UUIDs are cut to 8 hex. A pin (GATED_PIN_GPU=N or !N, DIAG_D1) that no visible GPU can satisfy fails the job
+# with DIAG_PIN_UNAVAILABLE before any GPU work; the picker never falls back (eligible_gpus skips every non-pinned GPU).
+CVD=${CUDA_VISIBLE_DEVICES-<unset>}
+VIS=$(timeout "${GATED_NVSMI_TO:-30}" "${GATED_NVSMI:-nvidia-smi}" --query-gpu=index,uuid --format=csv,noheader 2>/dev/null < /dev/null)
+VLIST=$(echo "$VIS" | while IFS=', ' read -r i u; do [ -z "$i" ] && continue
+    if [ "$CVD" = "<unset>" ] || [ -z "$CVD" ] || [[ ",$CVD," == *",$i,"* ]] || [[ ",$CVD," == *",$u,"* ]]; then echo "$i"; fi; done | tr '\n' ' ')
+VLIST=${VLIST% }
+echo "visible_gpus CUDA_VISIBLE_DEVICES=$(echo "$CVD" | sed 's/GPU-\([0-9a-fA-F]\{8\}\)[0-9a-fA-F-]*/\1/g') device_count=$(echo $VLIST | wc -w) indices=[$VLIST]" >> "$M"
+PIN=${GATED_PIN_GPU:-}
+if [ -n "$PIN" ]; then
+    echo "pin_gpu $PIN (GATED_PIN_GPU)" >> "$M"; PINOK=0
+    for i in $VLIST; do case "$PIN" in !*) [ "$i" != "${PIN#!}" ] && PINOK=1 ;; *) [ "$i" = "$PIN" ] && PINOK=1 ;; esac; done
+    [ $PINOK = 1 ] || { fail "DIAG_PIN_UNAVAILABLE pin=$PIN visible=[$VLIST] (no fallback to another GPU)"; finish; }
+fi
+D1PF=0; case "$(basename "$CELLS")" in diag_*) ;; t1_smoke*) D1PF=1 ;; *) grep -q -- '--be gateup' "$BASE/$CELLS" && D1PF=1 ;; esac   # SMOKE: live plant check
+D1PF=${GATED_PREFLIGHT:-$D1PF}
+pf_run() {   # pf_run NAME STALL_US PIN -> PF_LINE (d1_busy --preflight), PF_UUID, PF_RC
+    local d="$G/preflight_$1"; mkdir -p "$d/runs"; : > "$d/batch_path.txt"
+    PAIRS_RUNS_ROOT="$d/runs" PAIRS_BATCH_FILE="$d/batch_path.txt" PAIRS_CLKWATCH_US="" PAIRS_VIA_GATED=1 \
+        PAIRS_README="$BASE/preflight_d1_cells.md" PAIRS_CYCLES_MAX=1 PAIRS_PIN_GPU="$3" PAIRS_D1_STALL_US="$2" \
+        timeout "${GATED_PREFLIGHT_TO_S:-900}" bash "${GATED_RUNNER:-$BASE/run_pairs.sh}" --plan pilot --tag "pf$1_$NODE" \
+        --budget-hours 0.1500 --bin "$BIN" > "$d/runner.out" 2> "$d/runner.err" < /dev/null; PF_RC=$?
+    local b; b=$(head -n 1 "$d/batch_path.txt" 2>/dev/null)
+    PF_UUID=$(grep -m1 -o "picked gpu [0-9]* [^ ;]*" "$b/runner.log" 2>/dev/null | awk '{print $4}')
+    PF_LINE=$(timeout 120 python3 "$BASE/d1_busy.py" --preflight "${b:-$d/none}" 2> "$d/d1_busy.err" < /dev/null)
+    echo "PREFLIGHT $1 runner_rc=$PF_RC stall_us=${2:-0} pin=${3:-none} gpu=$(echo "${PF_UUID#GPU-}" | cut -c1-8) ${PF_LINE:-no d1_busy output}" >> "$M"
+}
+pf_get() { sed -n "s/.* $1=\([^ ]*\).*/\1/p" <<< "$PF_LINE"; }
+if [ "$D1PF" = 1 ]; then
+    [ -s "$BASE/preflight_d1_cells.md" ] && [ -s "$BASE/d1_busy.py" ] || { fail "PREFLIGHT_MISSING preflight_d1_cells.md or d1_busy.py in $BASE"; finish; }
+    pf_run clean "" "$PIN"
+    [ "$PF_RC" != 124 ] && [ -n "$PF_UUID" ] && [ "$(pf_get procs)" -ge 1 ] 2>/dev/null && [ "$(pf_get blocks)" -ge 1 ] 2>/dev/null \
+        || { fail "PREFLIGHT_NO_OUTPUT clean run (rc=$PF_RC, see $G/preflight_clean/)"; finish; }
+    if [ "$(pf_get fail_liveness)" != 0 ]; then
+        if [ "${GATED_PF_UNFIT_CONTINUE:-0}" = 1 ]; then   # DIAG chain's SMOKE only: the dropout is being diagnosed; plant still must trip
+            echo "PREFLIGHT NODE_UNFIT min=$(pf_get min) median=$(pf_get median) fail_liveness=$(pf_get fail_liveness) gpu=$(echo "${PF_UUID#GPU-}" | cut -c1-8) (recorded, not gating: GATED_PF_UNFIT_CONTINUE=1)" >> "$M"
+        else
+            echo "PREFLIGHT NODE_UNFIT min=$(pf_get min) median=$(pf_get median) fail_liveness=$(pf_get fail_liveness) gpu=$(echo "${PF_UUID#GPU-}" | cut -c1-8)" >> "$M"
+            STOPPED=NODE_UNFIT; echo "STOPPED NODE_UNFIT (no batch, nothing scored)" >> "$M"; finish
+        fi
+    fi
+    PFU=$PF_UUID; CLEAN_LINE=$PF_LINE
+    pf_run plant "${GATED_PLANT_STALL_US:-2000}" "$PFU"
+    [ "$PF_RC" != 124 ] && [ "$(pf_get procs)" -ge 1 ] 2>/dev/null && [ "$(pf_get fail_liveness)" -ge 1 ] 2>/dev/null \
+        || { fail "PREFLIGHT_PLANT_NOT_TRIPPED planted stall ${GATED_PLANT_STALL_US:-2000} us gave '${PF_LINE:-no output}' rc=$PF_RC (gate not proven live)"; finish; }
+    PIN=$PFU
+    echo "PREFLIGHT PASS gpu=$(echo "${PFU#GPU-}" | cut -c1-8) clean: ${CLEAN_LINE#PF } | plant tripped: fail_liveness=$(pf_get fail_liveness)" >> "$M"
+else echo "PREFLIGHT d1 not_applicable (no --be gateup cell, or diag_*, or GATED_PREFLIGHT=0)" >> "$M"; fi
+# 100 ms sidecar (run_pilot.pbs l.41-43), now on every gated batch; the uuid column is cut to an 8-hex prefix (Hamilton G1 #1)
+( "${GATED_NVSMI:-nvidia-smi}" --query-gpu=timestamp,uuid,power.draw,clocks.sm,clocks_throttle_reasons.active --format=csv -lms 100 \
+    2> "$G/sidecar.err" | awk -F', ' -v OFS=', ' -v nocut="${GATED_ST_NOCUT:-0}" 'NR > 1 && nocut != 1 { u = $2; sub(/^GPU-/, "", u); $2 = substr(u, 1, 8) } { print; fflush() }' \
+    > "$G/power.csv" ) & SMIPID=$!
+trap 'pkill -P "$SMIPID" 2>/dev/null; kill "$SMIPID" 2>/dev/null' EXIT
+echo "sidecar started" >> "$M"
+BH=$(awk -v s="${GATED_BUDGET_S:-1200}" 'BEGIN{printf "%.4f", s/3600}')
+case "$(basename "$CELLS")" in t1_*) CLKW=1000 ;; *) CLKW="" ;; esac   # T1: fast NVML clock sampler only for T1/SMOKE cells
+echo "clkwatch_us ${CLKW:-off}" >> "$M"
+: > "$G/batch_path.txt"
+PAIRS_PIN_GPU=$PIN PAIRS_BATCH_FILE=$G/batch_path.txt PAIRS_CLKWATCH_US=$CLKW PAIRS_VIA_GATED=1 PAIRS_README=$BASE/$CELLS PAIRS_CYCLES_MAX=${GATED_CYCLES:-8} step run_pairs env -u PAIRS_D1_STALL_US bash "${GATED_RUNNER:-$BASE/run_pairs.sh}" \
+    --plan pilot --tag "$TAG" --budget-hours "$BH" --bin "$BIN"
+pkill -P "$SMIPID" 2>/dev/null; kill "$SMIPID" 2>/dev/null; wait "$SMIPID" 2>/dev/null
+grep -qE ', GPU-[0-9a-fA-F]{8}-' "$G/power.csv" && fail "power.csv still holds full GPU UUIDs"
+nonempty power.csv "$G/power.csv"
+# The batch is the one path run_pairs wrote to $G/batch_path.txt (PAIRS_BATCH_FILE). Never newest-by-mtime: compute-node
+# clocks run ~10 min behind mgmt01, so a login-node write to an older batch made it "newest" (gpu02 job 49313, 29 Nov).
+NB=$(grep -c . "$G/batch_path.txt" 2>/dev/null); NB=${NB:-0}; BATCH=$(head -n 1 "$G/batch_path.txt" 2>/dev/null)
+case "$BATCH" in "$PAIRS_RUNS_ROOT/${TAG}"_g[0-9]*) BOK=1 ;; *) BOK=0 ;; esac
+[ "$NB" = 1 ] && [ "$BOK" = 1 ] && [ -d "$BATCH" ] || { fail "BATCH_UNKNOWN: batch_path.txt has $NB line(s), first '${BATCH:-none}' (need exactly one existing $PAIRS_RUNS_ROOT/${TAG}_g<N>_* dir)"; finish; }
+echo "batch $(basename "$BATCH")" >> "$M"
+nonempty runner.log "$BATCH/runner.log"; nonempty DONE.txt "$BATCH/DONE.txt"
+[ "$(wc -l < "$BATCH/index.csv" 2>/dev/null || echo 0)" -gt 1 ] && echo "OUTPUT index.csv ok" >> "$M" || fail "empty or missing output index.csv (header only or absent)"
+# evidence that each in-job gate ran (a missing piece = skipped gate)
+UUID=$(grep -m1 -o "picked gpu [0-9]* [^ ;]*" "$BATCH/runner.log" 2>/dev/null | awk '{print $4}')
+[ -n "$UUID" ] && echo "gpu_uuid_prefix $(echo "${UUID#GPU-}" | cut -c1-8)" >> "$M" || fail "GATE_SKIPPED gpu_pick/uuid_pin: no 'picked gpu' line in runner.log"
+GIDX=$(grep -m1 -o "picked gpu [0-9]*" "$BATCH/runner.log" 2>/dev/null | awk '{print $3}')
+case "${GATED_PIN_GPU:-}" in
+    "") ;;
+    !*) [ -n "$GIDX" ] && [ "$GIDX" != "${GATED_PIN_GPU#!}" ] || fail "DIAG_PIN_MISMATCH batch ran on gpu ${GIDX:-none}, pin ${GATED_PIN_GPU}" ;;
+    *) [ "$GIDX" = "$GATED_PIN_GPU" ] || fail "DIAG_PIN_MISMATCH batch ran on gpu ${GIDX:-none}, pin ${GATED_PIN_GPU}" ;;
+esac
+# planted-fault provenance: every batch process's meta.json must record d1_stall set=false (pairs.cu; the stall is preflight-only)
+# parsed with json.load (d1_busy.py --stall-check): missing field or unparsable meta = not recorded = fail
+SC=$(timeout 120 python3 "$BASE/d1_busy.py" --stall-check "$BATCH" 2> "$G/stall_check.err" < /dev/null)
+echo "d1_stall ${SC:-no stall-check output}" >> "$M"
+NM=$(sed -n 's/.* meta=\([0-9]*\).*/\1/p' <<< "$SC"); NOK=$(sed -n 's/.* unset=\([0-9]*\).*/\1/p' <<< "$SC")
+NSET=$(sed -n 's/.* set=\([0-9]*\).*/\1/p' <<< "$SC"); NNR=$(sed -n 's/.* not_recorded=\([0-9]*\).*/\1/p' <<< "$SC")
+[ -n "$NM" ] && [ "$NM" -ge 1 ] && [ "$NOK" = "$NM" ] || fail "D1_STALL_SET_IN_REAL_RUN set=${NSET:-?} not_recorded=${NNR:-?} of ${NM:-?} processes (PAIRS_D1_STALL_US must be unset outside the preflight plant)"
+[ -s "$BATCH/gpuwatch.txt" ] && echo "GATE watcher file present ($(wc -c < "$BATCH/gpuwatch.txt")B)" >> "$M" || fail "GATE_SKIPPED nvml_watcher: no watcher file in batch (gpuwatch.txt missing or empty)"
+awk -F, 'NR > 1 { n[$5]++ } END { for (k in n) printf "label %s %d\n", k, n[k] }' "$BATCH/index.csv" 2>/dev/null | sort >> "$M"
+[ -s "$BATCH/index.csv" ] || fail "GATE_SKIPPED labels: index.csv missing"   # lint: awk on a missing file must not read as clean
+awk -F, 'NR > 1 && $5 !~ /^(CLEAN|TENANT_IDLE|CONTAMINATED|UNWATCHED)$/' "$BATCH/index.csv" 2>/dev/null | grep -q . && fail "GATE_SKIPPED labels: rows without a tenant label"
+echo "warmup settled=$(grep -l '"settled":true' "$BATCH"/*/meta.json 2>/dev/null | wc -l) unsettled=$(grep -l '"settled":false' "$BATCH"/*/meta.json 2>/dev/null | wc -l) (recorded, not enforced: registered preregs keep their rules; NEW preregs K10/K6/R2 enforce it, Veer 25 Nov)" >> "$M"
+echo "G2_G11 SKIPPED_BY_PLAN (run_pairs.sh l.1171: pilot plans run no gate cells; NEW preregs K10/K6/R2 run them, Veer 25 Nov)" >> "$M"
+REASON=$(grep -o 'reason=.*' "$BATCH/DONE.txt" 2>/dev/null | head -1 | cut -d= -f2-)
+echo "done_reason ${REASON:-none}" >> "$M"
+case "$REASON" in CYCLES_MAX|BUDGET) ;; "") fail "DONE.txt has no reason" ;; *) STOPPED=$REASON; echo "STOPPED $REASON" >> "$M" ;; esac
+# the registered scorer, automatically (it decides validity as registered). GLOBAL_STOP does not skip it; a STOPPED batch's
+# verdict line is prefixed and the job exits 3, so STOPPED overrides any scorer verdict (Veer 25 Nov, V5; selftest global_stop_*)
+step scorer python3 "$BASE/$SCORER" "$BATCH"
+nonempty scorer_output "$G/step_scorer.out"
+cp "$G/step_scorer.out" "$BATCH/SCORE.txt" || fail "copy scorer output to $BATCH/SCORE.txt"
+V=$(grep -m1 -iE 'verdict' "$G/step_scorer.out" || echo "see SCORE.txt (no verdict line)")
+if [ -n "$STOPPED" ]; then echo "verdict STOPPED batch ($STOPPED): $V" >> "$M"; else echo "verdict $V" >> "$M"; fi
+finish

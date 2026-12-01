@@ -1,0 +1,67 @@
+#!/bin/bash
+#PBS -N pairs2pilot
+#PBS -q gpu
+#PBS -l select=1:ncpus=4:ngpus=1:mem=16gb:host=gpu01
+#PBS -l walltime=00:35:00
+#PBS -j oe
+# PAIRS2 pilot (docs/prereg/PAIRS2_pilot.md), derived from run_sst.pbs. Submit from the deploy dir made by
+# tools/deploy.sh (archive: git archive -o pairs2_<C>.tgz <C> src/pairs analysis/pairs2 tools/deploy.sh; src/pairs/* + pilot_score.py + fixtures/ copied flat, COMMIT, ref_6c22a36/).
+# Preflight: check_paths.sh, sass_diff.sh, build, pilot_score --selftest. Then run_pairs.sh --plan pilot (GPU pick by
+# UUID, NVML watcher + dmon, own-PID registry, per-process labels; pilot_cells.md x 8 cycles), budget 20 min,
+# one extra nsys process on the picked GPU (P4, skipped if nsys is absent), pilot_score.py.
+# PILOT_MIN_FREE_MB (default 8192): run_pairs.sh's GPU pick also requires memory.free >= this (MiB); free memory per GPU is
+# logged in select.txt; if no GPU qualifies within the pick wait, run_pairs exits 7 with NO_GPU_MEM.
+# Laptop smoke: PILOT_FAKE_BIN=/path/fake_pairs.sh PBS_O_WORKDIR=DIR PBS_JOBID=smoke bash run_pilot.pbs (no module/nvcc).
+BASE=${PBS_O_WORKDIR:?run under PBS (qsub from the deploy dir)}
+cd "$BASE" || exit 1
+LOG="$BASE/pbs_${PBS_JOBID}.log"
+export PAIRS_RUNS_ROOT=$BASE/runs
+export TMPDIR=$BASE/tmp; mkdir -p "$TMPDIR"
+BUDGET_S=${PILOT_BUDGET_S:-1200}
+SHORT=$(cat "$BASE/COMMIT" 2>/dev/null) || SHORT=""
+[ -n "$SHORT" ] || { echo "no commit id (write it to $BASE/COMMIT)" >> "$LOG"; exit 1; }
+TAG="pilot_$(hostname -s)"   # run_pairs.sh requires the short hostname in the tag
+NSYSD="$PAIRS_RUNS_ROOT/${TAG}_nsys_$(date +%Y%m%d_%H%M)"
+bash "$BASE/check_paths.sh" "$BASE" "$SHORT" "$BASE/run_pilot.pbs" "$BASE/pilot_score.py" "$BASE/pilot_cells.md" "$BASE/tierA_cells.md" "$BASE/pairs4_cells.md" "$BASE/pairs4b_cells.md" "$BASE/tuner_g1_cells.md" "$BASE/bwmeter_cells.md" "$BASE/confirm_a_cells.md" "$BASE/confirm_b_cells.md" "$BASE/pairs4_score.py" "$BASE/tuner_g1_score.py" \
+    "$PAIRS_RUNS_ROOT/${TAG}_g*" "$PAIRS_RUNS_ROOT/${TAG}cal_g*" "$BASE/pilot_cells_run.md" "$NSYSD" >> "$LOG" 2>&1 || { echo "check_paths failed" >> "$LOG"; exit 1; }
+if [ -n "${PILOT_FAKE_BIN:-}" ]; then
+    BIN=$PILOT_FAKE_BIN; echo "FAKE binary $BIN (no module, sass_diff or build)" >> "$LOG"
+else
+    BIN="$BASE/pairs_$SHORT"
+    command -v module > /dev/null 2>&1 || { [ -f /etc/profile.d/modules.sh ] && . /etc/profile.d/modules.sh; }
+    module load cuda/12.8 >> "$LOG" 2>&1 || { echo "module load cuda/12.8 failed" >> "$LOG"; exit 1; }
+    nvcc --version >> "$LOG" 2>&1
+    bash sass_diff.sh "$BASE" "$BASE/ref_6c22a36" "$BASE/sass" >> "$LOG" 2>&1 || { echo "sass_diff not identical" >> "$LOG"; exit 1; }
+    nvcc -O2 -arch=sm_90 -std=c++17 pairs.cu -o "$BIN" -lcuda -lcublasLt -lcublas >> "$LOG" 2>&1 || { echo "build failed" >> "$LOG"; exit 1; }
+    "$BIN" --selftest >> "$LOG" 2>&1 || { echo "pairs selftest failed" >> "$LOG"; exit 1; }
+fi
+python3 "${PILOT_SCORER:-pilot_score.py}" --selftest >> "$LOG" 2>&1 || { echo "${PILOT_SCORER:-pilot_score.py} selftest failed" >> "$LOG"; exit 1; }
+BINHASH=$(sha256sum "$BIN" | cut -c1-16)
+[ -z "${PILOT_FAKE_BIN:-}" ] && echo "sass_sha256 $(cuobjdump -sass "$BIN" 2>/dev/null | sha256sum | cut -c1-64) host=$(hostname -s)" >> "$LOG"   # cross-node SASS identity
+# F157 power/clock sidecar: UUID is unknown until run_pairs.sh picks, so query all GPUs with uuid per row; kill only this PID
+nvidia-smi --query-gpu=timestamp,uuid,power.draw,clocks.sm,clocks_throttle_reasons.active --format=csv -lms 100 > "$BASE/power.csv" 2>> "$LOG" &
+SMIPID=$!; echo "nvidia-smi sidecar pid $SMIPID" >> "$LOG"; trap 'kill "$SMIPID" 2>/dev/null' EXIT
+TC=$(date +%s)   # CTA calibration (own GPU pick + labels), then W/R cells from it (pilot_cal.py logs the chosen N)
+if [ -n "${PILOT_CELLS:-}" ]; then   # opt-in fixed cells file (e.g. pairs4_cells.md): no calibration, PILOT_CYCLES processes per cell
+    cp "$BASE/$PILOT_CELLS" "$BASE/pilot_cells_run.md" || { echo "no $PILOT_CELLS" >> "$LOG"; exit 1; }
+    export PAIRS_CYCLES_MAX=${PILOT_CYCLES:-8}
+else
+bash run_pairs.sh --plan pilotcal --tag "${TAG}cal" --budget-hours 0.1 --bin "$BIN" >> "$LOG" 2>&1
+CB=$(ls -dt "$PAIRS_RUNS_ROOT/${TAG}cal"_g[0-9]* 2>/dev/null | head -1)
+python3 pilot_cal.py "$CB" pilot_cells.md pilot_cells_run.md >> "$LOG" 2>&1 || { echo "calibration failed ($CB)" >> "$LOG"; exit 1; }
+fi
+BH=$(awk -v s="$BUDGET_S" -v u="$(( $(date +%s) - TC ))" 'BEGIN{printf "%.4f", (s-u)/3600}')
+PAIRS_README=$BASE/pilot_cells_run.md bash run_pairs.sh --plan pilot --tag "$TAG" --budget-hours "$BH" --bin "$BIN" >> "$LOG" 2>&1
+BATCH=$(ls -dt "$PAIRS_RUNS_ROOT/${TAG}"_g[0-9]* 2>/dev/null | head -1)
+[ -n "$BATCH" ] || { echo "no pilot batch dir (see runner output above)" >> "$LOG"; exit 1; }
+UUID=$(grep -m1 -o "picked gpu [0-9]* [^ ;]*" "$BATCH/runner.log" | awk '{print $4}')
+echo "batch $BATCH uuid=${UUID:-none}" >> "$LOG"
+# P4: one extra d3_none_off process under nsys, pinned to the picked GPU (outside the scored batch; after the watcher, so unlabelled)
+NSYS_CELL=${PILOT_NSYS_CELL:-d3_none_off}
+D3=$(grep "^CELL $NSYS_CELL " tierA_cells.md | cut -d" " -f3-)
+[ -n "$D3" ] || echo "nsys: no CELL $NSYS_CELL in tierA_cells.md" >> "$LOG"
+# shellcheck disable=SC2086
+[ -n "$UUID" ] && [ -n "$D3" ] && CUDA_VISIBLE_DEVICES=$UUID bash nsys_one.sh "$NSYSD" -- "$BIN" $D3 --out "$NSYSD/proc" --binhash "$BINHASH" \
+    --cell "nsys_$NSYS_CELL" > /dev/null 2>&1 < /dev/null
+python3 "${PILOT_SCORER:-pilot_score.py}" "$BATCH" > "$BATCH/PILOT_SCORE.txt" 2>&1
+tail -n 20 "$BATCH/PILOT_SCORE.txt" >> "$LOG"

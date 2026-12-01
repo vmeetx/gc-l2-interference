@@ -1,0 +1,48 @@
+Device: NVIDIA H100 80GB HBM3  sm_90  SMs=132  L2=50.0 MiB
+Clock: 1.976 GHz (dependent-chain probe)
+
+[CHECK A] Does skipping l2_flush() reveal L2 latency?
+  CheckA  1 MB p50= 272 cyc [L2]
+  CheckA  4 MB p50= 271 cyc [L2]
+  CheckA  8 MB p50= 271 cyc [L2]
+  CheckA 16 MB p50= 272 cyc [L2]
+  CheckA 24 MB p50= 271 cyc [L2]
+  CheckA 32 MB p50= 274 cyc [L2]
+  CheckA 48 MB p50= 709 cyc [DRAM]
+[CHECK A RESULT] Flush buffer IS the culprit — skipping flush reveals L2 latency
+
+[CHECK B] Does k_warm populate L2? (1 MB only, repeated measurement)
+  CheckB rep  1 p50= 702 cyc [DRAM]
+  CheckB rep  2 p50= 701 cyc [DRAM]
+  CheckB rep  3 p50= 704 cyc [DRAM]
+  CheckB rep  4 p50= 706 cyc [DRAM]
+  CheckB rep  5 p50= 701 cyc [DRAM]
+  CheckB rep  6 p50= 704 cyc [DRAM]
+  CheckB rep  7 p50= 700 cyc [DRAM]
+  CheckB rep  8 p50= 702 cyc [DRAM]
+  CheckB rep  9 p50= 704 cyc [DRAM]
+  CheckB rep 10 p50= 705 cyc [DRAM]
+[CHECK B RESULT] k_warm NOT loading into L2 — measurement kernel sees DRAM every rep
+
+[CHECK C] Does k_chase_diag self-evict during measurement? (1 MB, 10 cold reps)
+  CheckC rep  1 p50= 700 cyc [DRAM]
+  CheckC rep  2 p50= 705 cyc [DRAM]
+  CheckC rep  3 p50= 711 cyc [DRAM]
+  CheckC rep  4 p50= 693 cyc [DRAM]
+  CheckC rep  5 p50= 702 cyc [DRAM]
+  CheckC rep  6 p50= 695 cyc [DRAM]
+  CheckC rep  7 p50= 690 cyc [DRAM]
+  CheckC rep  8 p50= 695 cyc [DRAM]
+  CheckC rep  9 p50= 691 cyc [DRAM]
+  CheckC rep 10 p50= 701 cyc [DRAM]
+[CHECK C RESULT] First-access latency is DRAM — cold allocation always misses (expected)
+Note: if Check A also fails, working set never reaches L2 regardless of warm state
+
+═══════════════════════════════════════════
+  h100rev10testing — ladder culprit summary
+═══════════════════════════════════════════
+  Check A (no-flush):   PASS (flush culprit)
+  Check B (warm loads): FAIL (warm not loading)
+  Check C (self-evict): expected DRAM on cold allocation
+  Primary culprit diagnosis: l2_flush() residue prevents warm data from landing. Fix: free flush buffer immediately after flush, before warm.
+═══════════════════════════════════════════

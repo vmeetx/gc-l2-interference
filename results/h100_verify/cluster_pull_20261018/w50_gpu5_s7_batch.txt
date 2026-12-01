@@ -1,0 +1,34 @@
+file: curve_gpu5_s7_batch.csv
+cal_sm_clock=1978.4 MHz  l2_lat=286.0  hbm_lat=682.0  thr_mid=484.0  thr_far=589.3 cyc
+coarse sizes (MiB): 2.50, 5.00, 7.50, 10.00, 12.50, 15.00, 17.50, 20.00, 25.00, 37.50, 50.00, 75.00, 100.00
+
+ stressor_MB   rate_mid  norm_mid   rate_far  norm_far   n_hops
+        2.50      0.003    -2.183      0.001    -0.020     4096
+        5.00      0.005    -2.163      0.001    -0.015     4096
+        7.50      0.013    -2.075      0.005     0.009     4096
+       10.00      0.016    -2.035      0.006     0.014     4096
+       12.50      0.032    -1.853      0.011     0.046     4096
+       15.00      0.039    -1.771      0.015     0.072     4096
+       17.50      0.034    -1.831      0.012     0.052     4096
+       20.00      0.065    -1.470      0.029     0.160     4096
+       25.00      0.082    -1.266      0.040     0.228     4096
+       37.50      0.141    -0.582      0.075     0.452     4096
+       50.00      0.213     0.255      0.120     0.731     4096
+       75.00      0.280     1.033      0.165     1.017     4096
+      100.00      0.338     1.711      0.202     1.252     4096
+       floor      0.191                0.004               4096
+thr_mid: floor=0.191  plateau=0.277
+thr_far: floor=0.004  plateau=0.162
+
+=== W50 (MiB stressor), logistic fit, 1000 bootstrap resamples ===
+            thr (cyc)       W50                 95% CI   n_ok  n_fail
+thr_mid         484.0     74.62 [   74.53,    74.72]   1000       0
+thr_far         589.3     49.84 [   37.49,    49.88]   1000       0
+
+=== THRESHOLD DIAGNOSIS ===
+floor eviction rate at thr_mid: 0.191  WARN (> 0.10: threshold inside noise)
+floor eviction rate at thr_far: 0.004
+far_centroid 496.6 vs thr_mid 484.0: ABOVE  <- primary question (ABOVE means far-hits are counted as evictions)
+W50 at thr_mid: 74.62 MiB [74.53, 74.72]
+W50 at thr_far: 49.84 MiB [37.49, 49.88]
+Clock ratio drift range: min=0.9996 max=0.9998 (spread 0.02 %)
