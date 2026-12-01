@@ -9,6 +9,9 @@
 > with PBS for the cluster scripts, Python 3.9+ with the packages in `requirements.txt`.
 > **License:** not yet chosen; all rights reserved until a LICENSE file is added.
 
+
+I have spent WAYYYY too much of my life in this... okay now help me break it apart so i can steelman it 
+
 **Question.** When two kernels share an NVIDIA H100 SXM5 (sm_90, 132 SMs, 50 MiB L2 in two
 partitions), how much of a latency-sensitive kernel's L2-resident working set does a co-running
 kernel evict, as a function of the co-runner's footprint? The headline quantity is **W50**: the
