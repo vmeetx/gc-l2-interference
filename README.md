@@ -24,7 +24,7 @@ stressor footprint (MiB) at which half of the victim's timed accesses miss L2.
 from in-kernel timing (`clock64` per access, `%globaltimer` per window). Classification into
 L2 hit / remote-partition hit / HBM miss is by latency alone.
 
-**Status (2026-11-03): working research record, not a publishable result yet.** The instrument
+**Work in progress; paper in preparation.** The instrument
 and its known defects are documented; the open items between here and a defensible measurement are
 tracked in the local audit (`audit/`, not in git) and summarised in
 [`docs/reports/REPO_REPORT.md`](docs/reports/REPO_REPORT.md) §7 and §9.
